@@ -1,0 +1,87 @@
+
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <details class="menu"><summary class="icon" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="menu-pop left" id="fileMenu"></div></details>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor" opacity=".08"/><rect x="7" y="8" width="18" height="4" rx="2" fill="#ff1d67"/><rect x="7" y="14" width="18" height="4" rx="2" fill="#4040ee"/><rect x="7" y="20" width="12" height="4" rx="2" fill="#febb22"/></svg>
+      <span title="Diora, an AI Lab tool from 1655 Studio">1655/Lab-05</span>
+    </div>
+    <div class="tb-sep" aria-hidden="true"></div>
+    <button id="tplBtn" class="ghost bare" type="button">Templates</button>
+    <button id="keysBtn" class="ghost bare hide-sm" type="button" title="Keyboard shortcuts (?)">Help</button>
+    <input id="projName" class="proj" value="Untitled scene" aria-label="Project name" spellcheck="false">
+    <label class="framesel" title="Frame shape"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/></svg><select id="frameSel" aria-label="Frame shape"></select></label>
+    <div class="spacer"></div>
+    <button id="saveBtn" class="ghost hide-sm" title="Save project (Ctrl+S)">Save</button>
+    <div class="exportwrap">
+      <button id="exportBtn" class="primary" aria-expanded="false" aria-controls="exportPop" title="Export settings (Ctrl+E exports right away)">Export<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <div class="export-pop" id="exportPop" hidden><div id="exportPanel"></div></div>
+    </div>
+  </header>
+  <main class="work">
+    <section class="stage" id="stage" aria-label="Preview">
+      <div class="frame" id="frame"><canvas id="gl" aria-label="3D preview. Drag to orbit, scroll to zoom."></canvas></div>
+      <div class="stage-tools">
+        <div class="seg" id="dragMode" role="group" aria-label="Dragging moves">
+          <button data-v="camera" aria-pressed="true" title="Drag orbits the camera">Camera</button>
+          <button data-v="device" aria-pressed="false" title="Drag rotates the device">Device</button>
+        </div>
+        <button id="focusPick" class="tool" aria-pressed="false" title="Click the device to set focus (F)">Focus</button>
+        <button id="resetView" class="tool" title="Reset camera (double-click preview)">Reset view</button>
+        <span class="readout" id="readout"></span>
+      </div>
+      <div class="drop" aria-hidden="true">Drop an image or video to put it on the screen</div>
+    </section>
+    <aside class="insp" aria-label="Inspector">
+      <div class="insp-head">
+        <button id="undoBtn" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+        <button id="redoBtn" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+        <span class="spacer"></span>
+        <button id="themeBtn" class="icon" title="Switch light or dark interface" aria-label="Switch light or dark interface"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="panel" id="panel"></div>
+    </aside>
+  </main>
+  <footer class="tl" id="tl">
+    <div class="tl-resize" id="tlResize" role="separator" aria-orientation="horizontal" aria-label="Resize timeline"></div>
+    <div class="tl-bar">
+      <div class="seg" id="tlMode" role="group" aria-label="Timeline view"><button data-v="simple" type="button">Simple</button><button data-v="advanced" type="button">Advanced</button></div>
+      <details class="menu up"><summary class="ghost sm">Presets</summary><div class="menu-pop left presetpop" id="motionMenu"></div></details>
+      <button id="autoMotion" class="ghost sm tbtn hide-sm" title="Make shots that frame the top, middle and bottom of the screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M3 6.5h3M3 12h3M3 17.5h3M18 6.5h3M18 12h3M18 17.5h3"/></svg>Auto-motion</button>
+      <button id="autoBtn" class="ghost sm tgl rec" aria-pressed="false" title="While on, every change is keyed at the playhead"><i aria-hidden="true"></i>Record keyframes</button>
+      <div class="tl-center">
+        <span class="timecode"><span id="timeRead">00:00.00</span><span class="sep">/</span><input id="durInput" type="number" min="0.5" max="120" step="0.5" value="6" aria-label="Length in seconds" title="Length in seconds"><span class="sec-u">s</span></span>
+        <button id="toStart" class="icon" title="Go to start" aria-label="Go to start"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+        <button id="prevKey" class="icon" title="Previous keyframe" aria-label="Previous keyframe"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button id="playBtn" class="play" aria-pressed="false" aria-label="Play" title="Play or pause (Space)">
+          <svg class="tri" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>
+          <svg class="pause" viewBox="0 0 16 16"><rect x="3.5" y="2.5" width="3" height="11" rx=".8"/><rect x="9.5" y="2.5" width="3" height="11" rx=".8"/></svg>
+        </button>
+        <button id="nextKey" class="icon" title="Next keyframe" aria-label="Next keyframe"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button id="loopBtn" class="icon tgl" aria-pressed="true" title="Loop playback" aria-label="Loop playback"><svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
+      </div>
+      <div class="tl-right">
+        <button id="addTrackBtn" class="ghost sm tbtn" title="Add a shot after the last one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add track</button>
+        <button id="addKey" class="ghost sm" title="Keyframe everything at the playhead (K)">Add key</button>
+        <button id="delKey" class="ghost sm">Delete key</button>
+        <span class="tzoom"><button id="tlFit" class="icon" type="button" title="Fit the whole timeline" aria-label="Fit the whole timeline"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><input id="tlZoom" type="range" min="1" max="12" step="0.01" value="1" aria-label="Timeline zoom" title="Timeline zoom (Ctrl+scroll on the timeline)"></span>
+        <select id="easeSel" aria-label="Easing"><option value="inout">Ease in and out</option><option value="out">Ease out</option><option value="smooth">Smooth</option><option value="linear">Linear</option></select>
+      </div>
+    </div>
+    <div class="tl-body">
+      <div class="tl-names" id="tlNames"></div>
+      <div class="lanes" id="lanes" aria-label="Timeline. Click or drag to move the playhead."><div class="lane-inner" id="lane"><div class="ruler" id="ruler"></div><div id="rows"></div><div class="head" id="head"></div></div></div>
+    </div>
+  </footer>
+</div>
+<input type="file" id="fileMedia" accept="image/*,video/*" hidden>
+<input type="file" id="fileBg" accept="image/*" hidden>
+<input type="file" id="fileProject" accept=".json,application/json" hidden>
+<dialog id="keysDlg" class="dlg" aria-labelledby="keysTitle"><div class="dlghead"><div><h2 id="keysTitle">Keyboard shortcuts</h2><p>On a Mac, use Cmd for Ctrl and Option for Alt.</p></div><button class="icon dlgclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="dlgbody keys"><h4>General</h4><ul><li><span>Save project</span><span class="keys"><kbd>Ctrl</kbd><kbd>S</kbd></span></li><li><span>Export</span><span class="keys"><kbd>Ctrl</kbd><kbd>E</kbd></span></li><li><span>Paste image, video, shot or keyframe</span><span class="keys"><kbd>Ctrl</kbd><kbd>V</kbd></span></li><li><span>Copy selected shot or keyframe</span><span class="keys"><kbd>Ctrl</kbd><kbd>C</kbd></span></li><li><span>Undo</span><span class="keys"><kbd>Ctrl</kbd><kbd>Z</kbd></span></li><li><span>Redo</span><span class="keys"><kbd>Ctrl</kbd><kbd>⇧</kbd><kbd>Z</kbd></span></li><li><span>Close any open window</span><span class="keys"><kbd>Esc</kbd></span></li><li><span>Show these shortcuts</span><span class="keys"><kbd>?</kbd></span></li></ul><h4>Workspace</h4><ul><li><span>Show or hide the timeline</span><span class="keys"><kbd>T</kbd></span></li><li><span>Show or hide the control panel</span><span class="keys"><kbd>P</kbd></span></li></ul><h4>Camera and viewport</h4><ul><li><span>Zoom</span><span class="keys"><kbd>Scroll</kbd></span></li><li><span>Orbit and tilt the camera</span><span class="keys"><kbd>Drag</kbd></span></li><li><span>Pan the camera</span><span class="keys"><kbd>Space</kbd><kbd>Drag</kbd></span></li><li><span>Pan the camera</span><span class="keys"><kbd>Right-drag</kbd></span></li><li><span>Rotate the device</span><span class="keys"><kbd>Alt</kbd><kbd>Drag</kbd></span></li><li><span>Move along one axis only</span><span class="keys"><kbd>Shift</kbd><kbd>Drag</kbd></span></li><li><span>Rotate the device on one axis</span><span class="keys"><kbd>Shift</kbd><kbd>Alt</kbd><kbd>Drag</kbd></span></li><li><span>Reset the camera</span><span class="keys"><kbd>Double-click</kbd></span></li><li><span>Pick a focus point</span><span class="keys"><kbd>F</kbd></span></li></ul><h4>Timeline</h4><ul><li><span>Play or pause</span><span class="keys"><kbd>Space</kbd></span></li><li><span>Keyframe everything at the playhead</span><span class="keys"><kbd>K</kbd></span></li><li><span>Delete the selected keyframe or shot</span><span class="keys"><kbd>Delete</kbd></span></li><li><span>Zoom the timeline</span><span class="keys"><kbd>Ctrl</kbd><kbd>Scroll</kbd></span></li></ul><h4>Controls</h4><ul><li><span>Adjust a setting</span><span class="keys"><kbd>Drag</kbd></span></li><li><span>Fine adjustment</span><span class="keys"><kbd>Shift</kbd><kbd>Drag</kbd></span></li><li><span>Step a focused setting</span><span class="keys"><kbd>←</kbd><kbd>→</kbd></span></li><li><span>Reset a setting</span><span class="keys"><kbd>Double-click</kbd></span></li></ul></div></dialog>
+<dialog id="tplDlg" class="dlg wide" aria-labelledby="tplTitle"><div class="dlghead"><div><h2 id="tplTitle">Templates</h2><p>Each template sets the device, lighting, background and a camera move. Your screen media stays.</p></div><label class="tplopt"><span class="lbl">Floor shadow</span><button id="tplShadow" class="switch" type="button" role="switch" aria-label="Floor shadow in templates"></button></label><button class="icon dlgclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="dlgbody"><div class="tgrid" id="tplGrid"></div></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="busy" id="busy" hidden><div class="busy-card"><div id="busyText">Exporting</div><div class="bar"><i id="busyBar"></i></div><button id="busyCancel" class="ghost sm">Cancel</button></div></div>
+<div id="boot">Loading Diora</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>

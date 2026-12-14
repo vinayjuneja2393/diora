@@ -2436,9 +2436,9 @@ function syncControls() {
   syncReadout();
 }
 
-const GROUPS = [['source', 'Source'], ['scene', 'Scene'], ['device', 'Mockup'], ['camera', 'Camera'], ['lens', 'Blur'], ['fx', 'Post processing']];
+const GROUPS = [['device', 'Mockup'], ['source', 'Screen'], ['scene', 'Scene'], ['camera', 'Camera'], ['lens', 'Blur'], ['fx', 'Post processing']];
 const panels = {}; let collapsed = {};
-try { collapsed = JSON.parse((store.get('diora.groups') || store.get('vitrine.groups')) || '{}') || {}; } catch (e) { collapsed = {}; }
+try { collapsed = JSON.parse((store.get('diora.groups') || store.get('vitrine.groups')) || 'null') || { scene: true, camera: true, lens: true, fx: true }; } catch (e) { collapsed = {}; }
 const DEVICE_GROUPS = [['Phones', ['iphone18pro', 'iphone18promax', 'phone', 'iphone17promax', 'iphone17', 'iphoneair', 'flat', 'pixel']], ['Foldables', ['duo', 'duoclosed']], ['Photo', ['photo']], ['Tablets', ['tablet', 'ipadair']],
   ['Laptops', ['laptop', 'laptop16', 'air13', 'air15', 'neo']], ['Watches', ['watch']], ['Displays', ['display']], ['Flat', ['card', 'browser']]];
 const DEVICE_ICONS = {
@@ -2581,7 +2581,7 @@ function buildInspector() {
   slider(s, 'device.glare', 'Glass reflection', 0, 1.5, 0.01, { when: () => state.device.type !== 'browser' && !DEVICES[state.device.type].photo });
 
   s = sec(P, 'Rotation');
-  info(s, () => 'Turns the device itself. Drag the ball, or switch the preview to Device and drag the rings. The viewpoint lives in Camera.', 'hint');
+  info(s, () => 'Drag the ball, or the rings in Device view.', 'hint');
   { const rr = el('div', 'rotrow'), fs = el('div', 'afields'); s.appendChild(rr); rotBall(rr); rr.appendChild(fs);
     angleField(fs, 'device.rotX', 'x'); angleField(fs, 'device.rotY', 'y'); angleField(fs, 'device.rotZ', 'z'); }
   slider(s, 'device.posX', 'Move X', -2, 2, 0.01);
@@ -2956,9 +2956,9 @@ function endPointer(e) {
   if (!pointers.size) { if (drag && drag.mode === 'gz') { gz.hover = null; canvas.style.cursor = ''; drawGizmo(); } drag = null; }
 }
 canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
-let wheelTimer = 0;
+let wheelTimer = 0, lastWheel = -1e9;
 canvas.addEventListener('wheel', (e) => {
-  e.preventDefault(); markInteract();
+  e.preventDefault(); markInteract(); lastWheel = performance.now();
   liveSet('camera.zoom', clamp(state.camera.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), 0.2, 8));
   applyState(); syncControls(); clearTimeout(wheelTimer); wheelTimer = setTimeout(commit, 300);
 }, { passive: false });
@@ -3191,8 +3191,8 @@ const LABELS = { 'camera.yaw': 'Orbit Y', 'camera.pitch': 'Tilt X', 'camera.roll
   'lens.dirAngle': 'Direction', 'light.keyAz': 'Light direction', 'light.keyEl': 'Light height', 'light.keyInt': 'Light intensity', 'light.envRot': 'Environment' };
 const TGROUPS = [['Camera', ANIM.filter((p) => p.startsWith('camera.'))], ['Mockup', ['device.rotX', 'device.rotY', 'device.rotZ', 'device.posX', 'device.posY', 'device.scale', 'device.lid', 'device.fold']],
   ['Screen', ['device.scroll', 'device.mediaX']], ['Blur', ANIM.filter((p) => p.startsWith('lens.'))], ['Light', ANIM.filter((p) => p.startsWith('light.'))]];
-let tlMode = store.get('diora.tlmode') || store.get('vitrine.tlmode') || (innerWidth < 860 ? 'simple' : 'advanced');
-const tlOpen = { Camera: true }; let selPaths = ANIM, rowEls = [];
+let tlMode = store.get('diora.tlmode') || store.get('vitrine.tlmode') || 'simple';
+const tlOpen = {}; let selPaths = ANIM, rowEls = [];
 const head = $('#head'), lanes = $('#lanes');
 const fmtTime = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function tlRows() {
@@ -4013,6 +4013,7 @@ function tick(now) {
   }
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
   if (dirty) { dirty = false; renderFrame(); drawGizmo(); }
+  stage.classList.toggle('busy', !!(drag || pinch || now - lastWheel < 900));
   if (photoEdit || !cornerLayer.hidden) placeCorners();
 }
 

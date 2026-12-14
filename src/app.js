@@ -2438,7 +2438,7 @@ function syncControls() {
 
 const GROUPS = [['device', 'Mockup'], ['source', 'Screen'], ['scene', 'Scene'], ['camera', 'Camera'], ['lens', 'Blur'], ['fx', 'Post processing']];
 const panels = {}; let collapsed = {};
-try { collapsed = JSON.parse((store.get('diora.groups') || store.get('vitrine.groups')) || 'null') || { scene: true, camera: true, lens: true, fx: true }; } catch (e) { collapsed = {}; }
+try { collapsed = JSON.parse(store.get('diora.groups2') || 'null') || { scene: true, camera: true, lens: true, fx: true }; } catch (e) { collapsed = {}; }
 const DEVICE_GROUPS = [['Phones', ['iphone18pro', 'iphone18promax', 'phone', 'iphone17promax', 'iphone17', 'iphoneair', 'flat', 'pixel']], ['Foldables', ['duo', 'duoclosed']], ['Photo', ['photo']], ['Tablets', ['tablet', 'ipadair']],
   ['Laptops', ['laptop', 'laptop16', 'air13', 'air15', 'neo']], ['Watches', ['watch']], ['Displays', ['display']], ['Flat', ['card', 'browser']]];
 const DEVICE_ICONS = {
@@ -2465,7 +2465,7 @@ function buildInspector() {
     hb.setAttribute('aria-expanded', String(!collapsed[id])); hb.setAttribute('aria-controls', body.id);
     hb.addEventListener('click', () => {
       collapsed[id] = !collapsed[id]; body.hidden = collapsed[id]; hb.setAttribute('aria-expanded', String(!collapsed[id]));
-      store.set('diora.groups', JSON.stringify(collapsed));
+      store.set('diora.groups2', JSON.stringify(collapsed));
     });
     g.append(hb, body); wrap.appendChild(g); panels[id] = body;
   });
@@ -3191,7 +3191,7 @@ const LABELS = { 'camera.yaw': 'Orbit Y', 'camera.pitch': 'Tilt X', 'camera.roll
   'lens.dirAngle': 'Direction', 'light.keyAz': 'Light direction', 'light.keyEl': 'Light height', 'light.keyInt': 'Light intensity', 'light.envRot': 'Environment' };
 const TGROUPS = [['Camera', ANIM.filter((p) => p.startsWith('camera.'))], ['Mockup', ['device.rotX', 'device.rotY', 'device.rotZ', 'device.posX', 'device.posY', 'device.scale', 'device.lid', 'device.fold']],
   ['Screen', ['device.scroll', 'device.mediaX']], ['Blur', ANIM.filter((p) => p.startsWith('lens.'))], ['Light', ANIM.filter((p) => p.startsWith('light.'))]];
-let tlMode = store.get('diora.tlmode') || store.get('vitrine.tlmode') || 'simple';
+let tlMode = store.get('diora.tlmode2') || 'simple';
 const tlOpen = {}; let selPaths = ANIM, rowEls = [];
 const head = $('#head'), lanes = $('#lanes');
 const fmtTime = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(2).padStart(5, '0')}`;
@@ -3934,16 +3934,16 @@ function allMarks() { const s = new Set(keyTimes()); state.shots.forEach((x) => 
 $('#prevKey').addEventListener('click', () => { setPlaying(false); const ts = allMarks().filter((t) => t < playT - 0.02); seek(ts.length ? ts[ts.length - 1] : 0); });
 $('#nextKey').addEventListener('click', () => { setPlaying(false); const ts = allMarks().filter((t) => t > playT + 0.02); seek(ts.length ? ts[0] : state.tl.duration); });
 document.querySelectorAll('#tlMode button').forEach((b) => b.addEventListener('click', () => {
-  tlMode = b.dataset.v; store.set('diora.tlmode', tlMode); renderTimeline();
+  tlMode = b.dataset.v; store.set('diora.tlmode2', tlMode); renderTimeline();
 }));
 // drag the top edge of the timeline to resize it
 {
   const app = $('.app'), grip = $('#tlResize');
-  const savedTlH = +(store.get('diora.tlh') || store.get('vitrine.tlh')); if (savedTlH) app.style.setProperty('--tl-h', savedTlH + 'px');
+  const savedTlH = +store.get('diora.tlh2'); if (savedTlH) app.style.setProperty('--tl-h', savedTlH + 'px');
   grip.addEventListener('pointerdown', (e) => {
     grip.setPointerCapture(e.pointerId); const y0 = e.clientY, h0 = $('#tl').getBoundingClientRect().height;
     const mv = (ev) => { const h = clamp(h0 - (ev.clientY - y0), 96, innerHeight * 0.6); app.style.setProperty('--tl-h', h + 'px'); };
-    const up = () => { grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); store.set('diora.tlh', Math.round($('#tl').getBoundingClientRect().height)); };
+    const up = () => { grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); store.set('diora.tlh2', Math.round($('#tl').getBoundingClientRect().height)); };
     grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up);
   });
 }

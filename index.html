@@ -613,6 +613,37 @@ kbd { display: inline-block; min-width: 24px; padding: 3px 7px; border-radius: 6
 .corner.dragging { cursor: grabbing; box-shadow: 0 0 0 3px var(--pink), 0 4px 14px rgba(0, 0, 0, 0.5); }
 .corner:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (pointer: coarse) { .corner { width: 34px; height: 34px; margin: -17px 0 0 -17px; } .corner::after { inset: 11px; } }
+
+/* Rotation gizmo over the preview, and the rotation ball in the inspector */
+:root { --gz-x: var(--pink); --gz-y: oklch(0.78 0.19 150); --gz-z: oklch(0.68 0.17 262); }
+.gizmo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 1.5px oklch(0 0 0 / 0.55)); }
+.gizmo path, .gizmo circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.gizmo .ring { stroke-width: 2.25; transition: stroke-width 120ms ease; }
+.gizmo .ring.back { stroke-width: 1.25; opacity: 0.3; }
+.gizmo .ring.hot { stroke-width: 3.75; }
+.gizmo .ring.back.hot { stroke-width: 2; opacity: 0.5; }
+.gizmo .x { stroke: var(--gz-x); } .gizmo .y { stroke: var(--gz-y); } .gizmo .z { stroke: var(--gz-z); }
+.gizmo .axis { stroke-width: 2; opacity: 0.9; }
+.gizmo .tip { stroke: none; }
+.gizmo .tip.x { fill: var(--gz-x); } .gizmo .tip.y { fill: var(--gz-y); } .gizmo .tip.z { fill: var(--gz-z); }
+.gizmo .disc { fill: oklch(1 0 0 / 0.035); stroke: none; transition: fill 120ms ease; }
+.gizmo .disc.hot { fill: oklch(1 0 0 / 0.08); }
+.gizmo .view { stroke: oklch(1 0 0 / 0.9); stroke-width: 1.75; }
+.gizmo .view.hot { stroke-width: 3.25; }
+.gizmo .hub { fill: #fff; stroke: none; }
+.rotrow { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: center; }
+.rball { display: block; cursor: grab; border-radius: 50%; touch-action: none; }
+.rball.grabbing { cursor: grabbing; }
+.rball:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.afields { display: grid; gap: 6px; }
+.afield { display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 4px; }
+.afield .pval { justify-content: flex-start; }
+.afield input { flex: 1; min-width: 0; text-align: right; }
+.afield .kbtn { width: auto; height: 34px; border-radius: var(--r-sm); }
+.afield .kbtn::before { width: 9px; height: 9px; }
+.alab { font: 600 var(--fs-micro)/1 var(--mono); width: 14px; cursor: ew-resize; user-select: none; touch-action: none; }
+.alab.x { color: var(--gz-x); } .alab.y { color: var(--gz-y); } .alab.z { color: var(--gz-z); }
+:root[data-theme="light"] { --gz-y: oklch(0.6 0.17 150); --gz-z: oklch(0.52 0.22 266); }
 </style>
 </head>
 <body>
@@ -641,7 +672,7 @@ kbd { display: inline-block; min-width: 24px; padding: 3px 7px; border-radius: 6
       <div class="stage-tools">
         <div class="seg" id="dragMode" role="group" aria-label="Dragging moves">
           <button data-v="camera" aria-pressed="true" title="Drag orbits the camera">Camera</button>
-          <button data-v="device" aria-pressed="false" title="Drag rotates the device">Device</button>
+          <button data-v="device" aria-pressed="false" title="Rings on the device: drag one to rotate about that axis, the outer ring to roll, inside to turn freely">Device</button>
         </div>
         <button id="focusPick" class="tool" aria-pressed="false" title="Click the device to set focus (F)">Focus</button>
         <button id="resetView" class="tool" title="Reset camera (double-click preview)">Reset view</button>
@@ -3283,10 +3314,9 @@ function buildInspector() {
   slider(s, 'device.glare', 'Glass reflection', 0, 1.5, 0.01, { when: () => state.device.type !== 'browser' && !DEVICES[state.device.type].photo });
 
   s = sec(P, 'Rotation');
-  info(s, () => 'Turns the device itself. The viewpoint lives in Camera.', 'hint');
-  slider(s, 'device.rotX', 'Rotate X', -180, 180, 0.5, { unit: '°' });
-  slider(s, 'device.rotY', 'Rotate Y', -180, 180, 0.5, { unit: '°' });
-  slider(s, 'device.rotZ', 'Rotate Z', -180, 180, 0.5, { unit: '°' });
+  info(s, () => 'Turns the device itself. Drag the ball, or switch the preview to Device and drag the rings. The viewpoint lives in Camera.', 'hint');
+  { const rr = el('div', 'rotrow'), fs = el('div', 'afields'); s.appendChild(rr); rotBall(rr); rr.appendChild(fs);
+    angleField(fs, 'device.rotX', 'x'); angleField(fs, 'device.rotY', 'y'); angleField(fs, 'device.rotZ', 'z'); }
   slider(s, 'device.posX', 'Move X', -2, 2, 0.01);
   slider(s, 'device.posY', 'Move Y', -2, 2, 0.01);
   slider(s, 'device.scale', 'Scale', 0.2, 3, 0.01, { unit: '×', log: true });
@@ -3625,9 +3655,10 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (spaceDown) spaceUsed = true;
   drag = { mode: e.button === 2 || e.button === 1 || spaceDown ? 'pan' : (e.altKey ? (dragMode === 'camera' ? 'device' : 'camera') : dragMode), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, axis: null };
+  if (drag.mode === 'device' && dragMode === 'device') { const h = gizmoHit(e); if (h) startGizmo(e, h); }
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!pointers.has(e.pointerId)) { if (e.pointerType !== 'touch') gizmoHover(e); return; } pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
     liveSet('camera.zoom', clamp(pinch.zoom * d / Math.max(pinch.d, 1), 0.2, 8));
@@ -3637,6 +3668,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
   if (!drag) return;
   markInteract();
+  if (drag.mode === 'gz') { drag.moved = true; gizmoDrag(e); return; }
   let dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   // Shift locks the drag to whichever axis you moved along first
   if (e.shiftKey && drag.mode !== 'pan') {
@@ -3654,7 +3686,7 @@ function endPointer(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2 && pinch) { pinch = null; commit(); }
   if (drag && drag.moved) commit();
-  if (!pointers.size) drag = null;
+  if (!pointers.size) { if (drag && drag.mode === 'gz') { gz.hover = null; canvas.style.cursor = ''; drawGizmo(); } drag = null; }
 }
 canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
 let wheelTimer = 0;
@@ -3676,6 +3708,186 @@ function pickFocus(e) {
   liveSet('lens.focus', clamp(+viewDepth(hit.point).toFixed(3), 0.5, 30));
   applyState(); syncControls(); commit(); toast('Focus set.');
 }
+/* Rotation gizmo. While dragging turns the device, three rings sit around it, one for each of its own axes
+   (X pink, Y green, Z blue). Drag a ring to turn the device about that axis, the outer ring to turn it about
+   the line of sight, or inside the rings to turn it freely. Hold Shift to snap to 15° steps. */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const gz = { svg: document.createElementNS(SVGNS, 'svg'), on: false, hover: null, rings: {} };
+gz.svg.setAttribute('class', 'gizmo'); gz.svg.setAttribute('aria-hidden', 'true'); frame.appendChild(gz.svg);
+const GZ_AX = { x: [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)], y: [new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0)], z: [new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)] };
+const gzV = new T.Vector3(), gzE = new T.Euler();
+function gzScreen(p) { gzV.copy(p).project(camera); return [(gzV.x + 1) / 2 * cssW, (1 - gzV.y) / 2 * cssH]; }
+function camAxes() {
+  camera.updateMatrixWorld();
+  return { right: new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up: new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), pos: camera.getWorldPosition(new T.Vector3()) };
+}
+const f1 = (v) => v.toFixed(1);
+function drawGizmo() {
+  const show = dragMode === 'device' && !playing && !preview && !exporting;
+  gz.on = show; gz.svg.style.display = show ? '' : 'none'; if (!show) return;
+  gz.svg.setAttribute('viewBox', `0 0 ${cssW} ${cssH}`);
+  const ca = camAxes(), c = deviceRoot.getWorldPosition(new T.Vector3()), [cx, cy] = gzScreen(c);
+  const [rx, ry] = gzScreen(c.clone().add(ca.right)), ppu = Math.max(1e-3, Math.hypot(rx - cx, ry - cy));
+  const R = clamp(box3.getSize(new T.Vector3()).length() * 0.3 * ppu, 56, Math.min(cssW, cssH) * 0.34), rw = R / ppu;
+  const q = deviceRoot.quaternion, toCam = ca.pos.clone().sub(c).normalize();
+  Object.assign(gz, { c, cx, cy, R, rw, q: q.clone(), toCam, rings: {} });
+  let back = '', front = '', tips = '';
+  const hot = (k) => (gz.hover === k ? ' hot' : '');
+  ['x', 'y', 'z'].forEach((k) => {
+    const [a, u0, v0] = GZ_AX[k], u = u0.clone().applyQuaternion(q), v = v0.clone().applyQuaternion(q), N = 72, s = [], w = [], fr = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N * Math.PI * 2, p = c.clone().addScaledVector(u, Math.cos(t) * rw).addScaledVector(v, Math.sin(t) * rw);
+      w.push(p); s.push(gzScreen(p)); fr.push(p.clone().sub(c).dot(toCam) >= -1e-4 * rw);
+    }
+    gz.rings[k] = { s, w, fr };
+    let pf = '', pb = '';
+    for (let i = 0; i < N; i++) {
+      const seg = `M${f1(s[i][0])} ${f1(s[i][1])}L${f1(s[i + 1][0])} ${f1(s[i + 1][1])}`;
+      if (fr[i] && fr[i + 1]) pf += seg; else pb += seg;
+    }
+    back += `<path class="ring back ${k}${hot(k)}" d="${pb}"/>`; front += `<path class="ring ${k}${hot(k)}" d="${pf}"/>`;
+    // the axis itself, as a short arrow from the centre
+    const tip = c.clone().addScaledVector(a.clone().applyQuaternion(q), rw * 0.62), [tx, ty] = gzScreen(tip), L = Math.hypot(tx - cx, ty - cy);
+    if (L > 10) {
+      const ux = (tx - cx) / L, uy = (ty - cy) / L, h = 7;
+      tips += `<path class="axis ${k}" d="M${f1(cx)} ${f1(cy)}L${f1(tx - ux * h)} ${f1(ty - uy * h)}"/><path class="tip ${k}" d="M${f1(tx)} ${f1(ty)}L${f1(tx - ux * h * 1.6 - uy * h * 0.75)} ${f1(ty - uy * h * 1.6 + ux * h * 0.75)}L${f1(tx - ux * h * 1.6 + uy * h * 0.75)} ${f1(ty - uy * h * 1.6 - ux * h * 0.75)}Z"/>`;
+    } else tips += `<circle class="tip ${k}" cx="${f1(tx)}" cy="${f1(ty)}" r="3.5"/>`;
+  });
+  gz.svg.innerHTML = back + `<circle class="disc${hot('free')}" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}"/>` +
+    `<circle class="view${hot('view')}" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 1.2)}"/>` + front + tips + `<circle class="hub" cx="${f1(cx)}" cy="${f1(cy)}" r="3.5"/>`;
+}
+function segDist(px, py, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? clamp(((px - a[0]) * dx + (py - a[1]) * dy) / l, 0, 1) : 0;
+  return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
+}
+function gizmoHit(e) {
+  if (!gz.on || !gz.rings.x) return null;
+  const r = canvas.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * cssW, py = (e.clientY - r.top) / r.height * cssH;
+  let best = null, bd = 9;
+  ['x', 'y', 'z'].forEach((k) => {
+    const { s, fr } = gz.rings[k];
+    for (let i = 0; i < s.length - 1; i++) { const d = segDist(px, py, s[i], s[i + 1]) + (fr[i] ? 0 : 4); if (d < bd) { bd = d; best = { k, i }; } }
+  });
+  if (best) return best;
+  const d = Math.hypot(px - gz.cx, py - gz.cy);
+  if (Math.abs(d - gz.R * 1.2) < 9) return { k: 'view' };
+  if (d < gz.R) return { k: 'free' };
+  return null;
+}
+function gizmoHover(e) {
+  const h = dragMode === 'device' ? gizmoHit(e) : null, k = h ? h.k : null;
+  canvas.style.cursor = k ? (k === 'free' ? 'grab' : 'pointer') : '';
+  if (k !== gz.hover) { gz.hover = k; drawGizmo(); }
+}
+function startGizmo(e, h) {
+  const r = canvas.getBoundingClientRect(), g = { k: h.k, q0: deviceRoot.quaternion.clone(), sx: r.width / cssW };
+  if (h.k === 'x' || h.k === 'y' || h.k === 'z') {
+    // turning follows the ring's direction where you grabbed it
+    const { w } = gz.rings[h.k], p = w[h.i], axis = GZ_AX[h.k][0].clone().applyQuaternion(gz.q);
+    const t = axis.clone().cross(p.clone().sub(gz.c)).normalize().multiplyScalar(gz.rw * 0.05);
+    const a = gzScreen(p), b = gzScreen(p.clone().add(t)), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    Object.assign(g, { tx: (b[0] - a[0]) / L, ty: (b[1] - a[1]) / L });
+  } else if (h.k === 'view') {
+    g.view = gz.toCam.clone(); g.a0 = Math.atan2((e.clientY - r.top) / g.sx - gz.cy, (e.clientX - r.left) / g.sx - gz.cx);
+  }
+  drag.mode = 'gz'; drag.gz = g; gz.hover = h.k; canvas.style.cursor = h.k === 'free' ? 'grabbing' : 'pointer'; drawGizmo();
+}
+const snapRad = (a, on) => (on ? Math.round(a / (15 * deg)) * 15 * deg : a);
+function freeTurn(q0, dx, dy, R) {
+  const ca = camAxes(), L = Math.hypot(dx, dy); if (L < 0.5) return q0.clone();
+  const axis = ca.up.multiplyScalar(dx).add(ca.right.multiplyScalar(dy)).normalize();
+  return new T.Quaternion().setFromAxisAngle(axis, L / R * 1.1).multiply(q0);
+}
+function gizmoDrag(e) {
+  const g = drag.gz, dx = (e.clientX - drag.x0) / g.sx, dy = (e.clientY - drag.y0) / g.sx;
+  let qn;
+  if (g.k === 'free') qn = freeTurn(g.q0, dx, dy, gz.R);
+  else if (g.k === 'view') {
+    const r = canvas.getBoundingClientRect(), a1 = Math.atan2((e.clientY - r.top) / g.sx - gz.cy, (e.clientX - r.left) / g.sx - gz.cx);
+    let d = a1 - g.a0; d = Math.atan2(Math.sin(d), Math.cos(d));
+    qn = new T.Quaternion().setFromAxisAngle(g.view, -snapRad(d, e.shiftKey)).multiply(g.q0);
+  } else qn = g.q0.clone().multiply(new T.Quaternion().setFromAxisAngle(GZ_AX[g.k][0], snapRad((dx * g.tx + dy * g.ty) / gz.R, e.shiftKey)));
+  setRotation(qn);
+}
+// Writes a turn back as Rotate X, Y and Z, picking whichever of the two equal angle sets is nearest the current one
+function setRotation(q) {
+  gzE.setFromQuaternion(q, 'XYZ');
+  const d = state.device, a = [gzE.x / deg, gzE.y / deg, gzE.z / deg], b = [a[0] + 180, 180 - a[1], a[2] + 180].map(wrap180);
+  const cost = (v) => Math.abs(wrap180(v[0] - d.rotX)) + Math.abs(wrap180(v[1] - d.rotY)) + Math.abs(wrap180(v[2] - d.rotZ));
+  const v = cost(a) <= cost(b) ? a : b;
+  liveSet('device.rotX', +wrap180(v[0]).toFixed(2)); liveSet('device.rotY', +wrap180(v[1]).toFixed(2)); liveSet('device.rotZ', +wrap180(v[2]).toFixed(2));
+  applyState(); syncControls();
+}
+
+/* The rotation ball in the inspector: the device's three rings seen from the camera. Drag it to turn the device. */
+function rotBall(parent) {
+  const S = 128, cv = el('canvas', 'rball'); cv.width = cv.height = S * 2; cv.style.width = cv.style.height = S + 'px';
+  cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Rotation ball. Drag to turn the device, double-click to reset.');
+  cv.title = 'Drag to turn the device. Hold Shift to turn on one axis. Double-click to reset.';
+  parent.appendChild(cv);
+  const g = cv.getContext('2d'), r = S / 2 - 8, cxy = S / 2;
+  const css = (n) => getComputedStyle(cv).getPropertyValue(n).trim();
+  function draw() {
+    const qv = camera.getWorldQuaternion(new T.Quaternion()).invert().multiply(deviceRoot.quaternion);
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, S, S);
+    g.beginPath(); g.arc(cxy, cxy, r, 0, Math.PI * 2); g.fillStyle = css('--fill'); g.fill(); g.lineWidth = 1; g.strokeStyle = css('--line-strong'); g.stroke();
+    g.beginPath(); g.ellipse(cxy, cxy, r, r * 0.28, 0, 0, Math.PI * 2); g.strokeStyle = css('--line'); g.stroke();
+    g.beginPath(); g.ellipse(cxy, cxy, r * 0.28, r, 0, 0, Math.PI * 2); g.stroke();
+    const pt = (p) => [cxy + p.x * r, cxy - p.y * r, p.z];
+    ['x', 'y', 'z'].forEach((k) => {
+      const [, u0, v0] = GZ_AX[k], u = u0.clone().applyQuaternion(qv), v = v0.clone().applyQuaternion(qv), col = css('--gz-' + k), N = 64;
+      for (let i = 0; i < N; i++) {
+        const t0 = i / N * Math.PI * 2, t1 = (i + 1) / N * Math.PI * 2;
+        const a = pt(u.clone().multiplyScalar(Math.cos(t0)).addScaledVector(v, Math.sin(t0))), b = pt(u.clone().multiplyScalar(Math.cos(t1)).addScaledVector(v, Math.sin(t1)));
+        const front = a[2] + b[2] >= 0;
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = col; g.globalAlpha = front ? 1 : 0.28; g.lineWidth = front ? 2 : 1.25; g.stroke();
+      }
+      g.globalAlpha = 1;
+    });
+    // the screen's facing direction, and the device's top
+    const n = pt(new T.Vector3(0, 0, 1).applyQuaternion(qv)), top = pt(new T.Vector3(0, 1, 0).applyQuaternion(qv));
+    g.beginPath(); g.arc(top[0], top[1], 4, 0, Math.PI * 2); g.globalAlpha = top[2] >= 0 ? 1 : 0.4; g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.25; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.stroke();
+    g.beginPath(); g.arc(n[0], n[1], 6.5, 0, Math.PI * 2); g.globalAlpha = n[2] >= 0 ? 1 : 0.4; g.fillStyle = css('--pink'); g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.globalAlpha = 1;
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    cv.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, q0 = deviceRoot.quaternion.clone(); let moved = false, lock = null;
+    cv.classList.add('grabbing');
+    const mv = (ev) => {
+      let dx = ev.clientX - x0, dy = ev.clientY - y0; if (Math.hypot(dx, dy) > 2) moved = true; if (!moved) return;
+      if (ev.shiftKey) { lock = lock || (Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'); if (lock === 'x') dy = 0; else dx = 0; } else lock = null;
+      markInteract(); setRotation(freeTurn(q0, dx, dy, r));
+    };
+    const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); cv.classList.remove('grabbing'); if (moved) commit(); };
+    cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  });
+  cv.addEventListener('dblclick', () => { const P = DEVICES[state.device.type].pose; ['rotX', 'rotY', 'rotZ'].forEach((k) => liveSet('device.' + k, P[k])); applyState(); syncControls(); commit(); });
+  ctrls.push({ el: cv, sync: draw });
+}
+// A compact typed angle with a keyframe diamond. Drag the axis letter to scrub.
+function angleField(parent, p, axis) {
+  const row = el('div', 'afield'), box = el('label', 'pval'), lab = el('span', 'alab ' + axis, axis.toUpperCase()), n = el('input');
+  n.type = 'number'; n.step = 0.1; n.setAttribute('aria-label', 'Rotate ' + axis.toUpperCase());
+  lab.title = 'Drag to adjust, hold Shift for fine steps';
+  box.append(lab, n, el('span', 'punit', '°'));
+  const kb = el('button', 'kbtn'); kb.type = 'button'; kb.setAttribute('aria-label', 'Keyframe Rotate ' + axis.toUpperCase());
+  kb.title = 'Add or remove a keyframe for Rotate ' + axis.toUpperCase() + ' at the playhead';
+  kb.addEventListener('click', () => toggleKey(p));
+  row.append(box, kb); parent.appendChild(row);
+  n.addEventListener('change', () => { const v = +n.value; if (isFinite(v)) { edit(p, wrap180(v)); commit(); } });
+  lab.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); lab.setPointerCapture(e.pointerId); const x0 = e.clientX, v0 = getPath(state, p); let moved = false;
+    const mv = (ev) => { const dx = ev.clientX - x0; if (Math.abs(dx) > 2) moved = true; if (moved) edit(p, +wrap180(v0 + dx * (ev.shiftKey ? 0.05 : 0.5)).toFixed(1)); };
+    const up = () => { lab.removeEventListener('pointermove', mv); lab.removeEventListener('pointerup', up); lab.removeEventListener('pointercancel', up); if (moved) commit(); };
+    lab.addEventListener('pointermove', mv); lab.addEventListener('pointerup', up); lab.addEventListener('pointercancel', up);
+  });
+  ctrls.push({ el: row, sync() {
+    if (document.activeElement !== n) n.value = (+getPath(state, p)).toFixed(1);
+    const tr = state.tl.tracks[p]; kb.classList.toggle('anim', !!tr); kb.setAttribute('aria-pressed', String(!!tr && keyIndex(tr, playT) >= 0));
+  } });
+}
+
 function syncReadout() {
   const c = state.camera;
   $('#readout').innerHTML = `<span>Zoom ${c.zoom.toFixed(2)}×</span><span>Orbit ${Math.round(c.yaw)}°</span><span>Tilt ${Math.round(c.pitch)}°</span>`;
@@ -4441,6 +4653,7 @@ syncThemeColor();
 $('#themeBtn').addEventListener('click', syncThemeColor);
 document.querySelectorAll('#dragMode button').forEach((b) => b.addEventListener('click', () => {
   dragMode = b.dataset.v; document.querySelectorAll('#dragMode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  canvas.style.cursor = ''; gz.hover = null; drawGizmo();
 }));
 $('#focusPick').addEventListener('click', () => setFocusPick(!focusPick));
 $('#resetView').addEventListener('click', resetCamera);
@@ -4532,7 +4745,7 @@ function tick(now) {
     if (now - lastSync > 150) { syncControls(); lastSync = now; }
   }
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
-  if (dirty) { dirty = false; renderFrame(); }
+  if (dirty) { dirty = false; renderFrame(); drawGizmo(); }
   if (photoEdit || !cornerLayer.hidden) placeCorners();
 }
 

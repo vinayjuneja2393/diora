@@ -671,7 +671,7 @@ kbd { display: inline-block; min-width: 24px; padding: 3px 7px; border-radius: 6
 
 /* the camera readout only shows while you move the view */
 .readout { opacity: 0; transition: opacity 200ms ease; }
-.stage.busy .readout { opacity: 1; }
+.stage.moving .readout { opacity: 1; }
 
 /* the timeline's tools for keys and tracks only appear in Advanced */
 #delKey:disabled { display: none; }
@@ -4832,7 +4832,7 @@ function tick(now) {
   }
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
   if (dirty) { dirty = false; renderFrame(); drawGizmo(); }
-  stage.classList.toggle('busy', !!(drag || pinch || now - lastWheel < 900));
+  stage.classList.toggle('moving', !!(drag || pinch || now - lastWheel < 900));
   if (photoEdit || !cornerLayer.hidden) placeCorners();
 }
 

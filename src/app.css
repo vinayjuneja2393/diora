@@ -657,7 +657,7 @@ kbd { display: inline-block; min-width: 24px; padding: 3px 7px; border-radius: 6
 
 /* the camera readout only shows while you move the view */
 .readout { opacity: 0; transition: opacity 200ms ease; }
-.stage.busy .readout { opacity: 1; }
+.stage.moving .readout { opacity: 1; }
 
 /* the timeline's tools for keys and tracks only appear in Advanced */
 #delKey:disabled { display: none; }

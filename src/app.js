@@ -4065,7 +4065,7 @@ function tick(now) {
   }
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
   if (dirty) { dirty = false; renderFrame(); drawGizmo(); }
-  stage.classList.toggle('busy', !!(drag || pinch || now - lastWheel < 900));
+  stage.classList.toggle('moving', !!(drag || pinch || now - lastWheel < 900));
   if (photoEdit || !cornerLayer.hidden) placeCorners();
 }
 

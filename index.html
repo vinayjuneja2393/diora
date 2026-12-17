@@ -805,7 +805,7 @@ const store = {
 };
 
 const DEFAULTS = {
-  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, glare: 0.55, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
+  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
     island: true, corners: null, screenRadius: 0.12, fingers: true, screenKey: null, statusBar: false, statusTone: 'dark', radius: 0.06, border: 0.025, cropL: 0, cropR: 0, cropT: 0, cropB: 0 },
   camera: { yaw: 0, pitch: 6, roll: 0, zoom: 1, panX: 0, panY: 0, fov: 30 },
   light: { preset: 'studio', keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6', env: 1, envRot: 0, floor: false, shadow: 0.35, soft: 14, contact: true },
@@ -2668,11 +2668,60 @@ function buildEnv() {
   es.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
 }
 
+/* Surface grain: the fine pitted texture of bead-blasted metal and frosted back glass, which only shows up close.
+   A tiling map of random pits is laid onto each part from three sides in its own millimetre coordinates, so it
+   needs no UVs and keeps the same size on every device; mipmapping fades it smoothly as it gets smaller than a pixel. */
+const GRAIN = { metal: { value: 0.6 }, glass: { value: 0.6 }, map: { value: null } };
+function makeGrainMap() {
+  const N = 512, h = new Float32Array(N * N);
+  let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  // overlapping round pits of mixed sizes, wrapped at the edges so the map tiles
+  for (let k = 0; k < 2600; k++) {
+    const cx = rnd() * N, cy = rnd() * N, r = 2 + Math.pow(rnd(), 2.2) * 7, d = 0.35 + rnd() * 0.65, R = Math.ceil(r * 1.6);
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const q = (x * x + y * y) / (r * r); if (q > 2.56) continue;
+      const ix = ((Math.floor(cx) + x) % N + N) % N, iy = ((Math.floor(cy) + y) % N + N) % N;
+      h[iy * N + ix] -= d * Math.exp(-q * 1.6);
+    }
+  }
+  const img = new Uint8Array(N * N * 4), at = (x, y) => h[((y + N) % N) * N + ((x + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * 0.5, dy = (at(x, y + 1) - at(x, y - 1)) * 0.5, o = (y * N + x) * 4;
+    img[o] = clamp(128 - dx * 90, 0, 255); img[o + 1] = clamp(128 - dy * 90, 0, 255); img[o + 2] = 255; img[o + 3] = 255;
+  }
+  const t = new T.DataTexture(img, N, N, T.RGBAFormat);
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter;
+  t.anisotropy = MAX_ANISO; t.needsUpdate = true; return t;
+}
+const GRAIN_GLSL = `
+varying vec3 vGP; varying vec3 vGN; uniform float uGrain; uniform sampler2D uGrainMap; uniform mat3 normalMatrix;
+vec2 grS(vec2 uv) { return texture2D(uGrainMap, uv).xy * 2.0 - 1.0; }
+`;
+function addGrain(m, kind) {
+  const glass = kind === 'glass', TILE = glass ? '0.5' : '0.45', AMP = glass ? '0.10' : '0.16';
+  m.customProgramCacheKey = () => 'grain-' + kind;
+  m.onBeforeCompile = (sh) => {
+    if (!GRAIN.map.value) GRAIN.map.value = makeGrainMap();
+    sh.uniforms.uGrain = GRAIN[kind]; sh.uniforms.uGrainMap = GRAIN.map;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP; varying vec3 vGN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGP = position; vGN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_GLSL).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uGrain > 0.001) {
+        vec3 w = abs(normalize(vGN)); w = pow(w, vec3(4.0)); w /= (w.x + w.y + w.z);
+        vec3 p = vGP * ${TILE};
+        vec2 sx = grS(p.yz), sy = grS(p.xz), sz = grS(p.xy);
+        vec3 g = vec3(0.0, sx.x, sx.y) * w.x + vec3(sy.x, 0.0, sy.y) * w.y + vec3(sz.x, sz.y, 0.0) * w.z;
+        vec3 gv = normalMatrix * g; gv -= dot(gv, normal) * normal;
+        normal = normalize(normal + gv * uGrain * ${AMP});
+        roughnessFactor = clamp(roughnessFactor + length(g) * 0.12 * uGrain, 0.03, 1.0);
+      }`);
+  };
+}
 const insts = {}; let inst = null;
 let cardOpts = { aspect: 1.6, radius: 0.06, border: 0.025 };
 function getInst(type) {
   if (insts[type]) return insts[type];
-  const M = makeMats(); const r = DEVICES[type].build(M, cardOpts);
+  const M = makeMats(); ['frame', 'pad', 'backMetal', 'plateau'].forEach((k) => addGrain(M[k], 'metal')); addGrain(M.back, 'glass');
+  const r = DEVICES[type].build(M, cardOpts);
   if (r.lid) r.lid.rotation.x = (90 - DEFAULTS.device.lid) * deg;
   if (r.fold) r.fold(180);
   r.model.updateMatrixWorld(true);
@@ -2838,6 +2887,7 @@ function applyState() {
   if (d.type === 'card') syncCard();
   if (!inst || inst.type !== d.type) switchDevice(d.type);
   if (applied.finish !== d.finish + inst.type) { applyFinish(); applied.finish = d.finish + inst.type; }
+  { const D = DEVICES[inst.type]; GRAIN.metal.value = (+d.grain || 0) * (D.satin ? 1 : 0.4); GRAIN.glass.value = (+d.grain || 0) * (D.matteBack || D.satin ? 1 : 0.5); }
   syncPhoto();
   updateScreenTexture(); updateDeviceTransform(); updateCamera(); buildEnv(); updateLights(); updateBg();
   renderer.shadowMap.needsUpdate = true;
@@ -3346,6 +3396,7 @@ function buildInspector() {
   toggleCtl(s, 'device.statusBar', 'Status bar', { when: () => !!HAS_STATUS[state.device.type] && state.device.orient !== 'landscape' });
   seg(s, 'device.statusTone', 'Status bar text', [['dark', 'Dark'], ['light', 'Light']], { when: () => !!HAS_STATUS[state.device.type] && state.device.statusBar && state.device.orient !== 'landscape' });
   slider(s, 'device.glare', 'Glass reflection', 0, 1.5, 0.01, { when: () => state.device.type !== 'browser' && !DEVICES[state.device.type].photo });
+  slider(s, 'device.grain', 'Surface texture', 0, 1.5, 0.01, { when: () => state.device.type !== 'browser' && state.device.type !== 'card' && !DEVICES[state.device.type].photo });
 
   s = sec(P, 'Rotation');
   info(s, () => 'Drag the ball, or the rings in Device view.', 'hint');
@@ -4508,6 +4559,7 @@ function newProject() {
 }
 
 const TEMPLATES = {
+  macro: { label: 'Macro camera glide', motion: 'pan', s: { device: { type: 'phone', finish: 'silverPro', rotY: 200, rotX: 6, grain: 0.8 }, camera: { pitch: 4, zoom: 3.0, panX: 0.05, panY: -1.4, fov: 24 }, light: { preset: 'dramatic' }, bg: { mode: 'preset', preset: 'mono' }, lens: { mode: 'depth', auto: true, blur: 18, range: 0.04, falloff: 0.8, boost: 0.8 } } },
   studio: { label: 'Studio float', motion: 'float', s: { device: { type: 'phone', finish: 'deepBlue', rotY: -24, rotX: 3 }, camera: { pitch: 6, zoom: 1.05 }, light: { preset: 'studio' }, bg: { mode: 'preset', preset: 'airy' }, fx: { vignette: 0.12, list: [{ type: 'colour', on: true }, { type: 'vignette', on: true }] } } },
   night: { label: 'Night hero', motion: 'reveal', s: { device: { type: 'phone', finish: 'cosmicOrange', rotY: -32, rotX: 6, rotZ: -4 }, camera: { pitch: 10, zoom: 1.15, panX: 0.12 }, light: { preset: 'dramatic', keyAz: -48, keyEl: 30, keyInt: 2.6, keyColor: '#ffffff', shadow: 0.6 }, bg: { mode: 'preset', preset: 'mono' }, fx: { bloom: 0.45, bloomTh: 0.8, grain: 0.25, vignette: 0.35, contrast: 0.08, list: [{ type: 'colour', on: true }, { type: 'bloom', on: true }, { type: 'grain', on: true }, { type: 'vignette', on: true }] } } },
   darkroom: { label: 'Dark room laptop', motion: 'pullout', s: { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -18, lid: 108 }, camera: { pitch: 22, zoom: 1.12 }, light: { preset: 'dramatic', keyAz: 40, keyEl: 35, keyInt: 2.4, keyColor: '#ffd9c2', shadow: 0.7, soft: 10 }, bg: { mode: 'preset', preset: 'mono' }, fx: { vignette: 0.4, grain: 0.18, list: [{ type: 'colour', on: true }, { type: 'vignette', on: true }, { type: 'grain', on: true }] } } },

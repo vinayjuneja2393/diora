@@ -38,20 +38,24 @@ const store = {
 };
 
 const DEFAULTS = {
-  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
+  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, sample: 'app', glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
     island: true, corners: null, screenRadius: 0.12, fingers: true, screenKey: null, statusBar: false, statusTone: 'dark', radius: 0.06, border: 0.025, cropL: 0, cropR: 0, cropT: 0, cropB: 0 },
   camera: { yaw: 0, pitch: 6, roll: 0, zoom: 1, panX: 0, panY: 0, fov: 30 },
-  light: { preset: 'studio', keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6', env: 1, envRot: 0, floor: false, shadow: 0.35, soft: 14, contact: true },
+  surface: { type: 'none', reflect: 1 },
+  light: { preset: 'studio', keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6', env: 1, envRot: 0, floor: false, shadow: 0.35, soft: 14, contact: true, screen: 1 },
   lens: { mode: 'none', auto: true, focus: 6, range: 0.08, falloff: 0.9, blur: 14, boost: 0.6, shape: 'circle',
     tiltPos: 0.5, tiltWidth: 0.2, tiltFeather: 0.25, tiltAngle: 0, radCX: 0.5, radCY: 0.5, radSharp: 0.22, radFeather: 0.35, dirAngle: 0 },
   fx: { exposure: 0, contrast: 0, saturation: 0, temp: 0, tint: 0, tone: 'soft', bloom: 0, bloomTh: 0.85, bloomRad: 1, grain: 0, grainSize: 1.4, sharpen: 0, sharpenRad: 1, vignette: 0, vignetteSoft: 0.5, ca: 0,
     fisheye: 0, pixel: 0, pixelSize: 4, leak: 0, leakAngle: 40, leakColor: '#ffb36b', fade: 0, list: [{ type: 'colour', on: true }] },
   bg: { mode: 'preset', preset: 'airy', gallery: 'sky', c1: '#e3e6ea', c2: '#b7bec8', angle: 180, blur: 0, dim: 0 },
   tl: { duration: 6, tracks: {}, ease: 'inout', loop: true, autokey: false },
-  out: { kind: 'image', format: 'png', orient: 'landscape', size: '1920x1080', aspect: '1920:1080', cw: 1920, ch: 1080, quality: 0.92, vq: 'med', fps: 30, mblur: 'off', transparent: false, preview: 'auto' },
+  out: { kind: 'image', format: 'png', orient: 'landscape', size: '1920x1080', aspect: '1920:1080', cw: 1920, ch: 1080, quality: 0.92, vformat: 'mp4', vq: 'med', fps: 30, mblur: 'off', transparent: false, preview: 'auto' },
   shots: [],
   media: { screen: null, bg: null, photo: null }
 };
+
+// the scene a new visitor meets
+const FIRST = { device: { type: 'phone', finish: 'cosmicOrange', rotY: -24 }, camera: { pitch: 8, zoom: 0.94 }, light: { shadow: 0.45, floor: true }, surface: { type: 'marble' }, bg: { mode: 'preset', preset: 'dawn' } };
 
 // finishes: frame metal colour, back colour, and band colour where relevant
 const FINISHES = {
@@ -88,8 +92,8 @@ const FINISHES = {
 /* panels: [azimuth°, elevation°, width, height, intensity, colour] */
 const LIGHTS = {
   studio: { label: 'Studio', sky: '#9aa1aa', ground: '#26292e', panels: [[40, 32, 7, 5, 6, '#ffffff'], [-75, 12, 4, 7, 2.2, '#eef2ff'], [0, 82, 9, 3, 3, '#ffffff'], [178, 18, 3, 8, 4, '#ffffff']], key: { az: 35, el: 42, int: 1.7, color: '#fff3e6' } },
-  soft: { label: 'Soft', sky: '#d4d8de', ground: '#7c818a', panels: [[30, 30, 12, 8, 2.4, '#ffffff'], [-60, 25, 10, 8, 1.8, '#ffffff'], [0, 85, 12, 12, 1.6, '#ffffff']], key: { az: 25, el: 55, int: 1.1, color: '#ffffff' } },
-  dramatic: { label: 'Dramatic', sky: '#1c1d22', ground: '#060607', panels: [[115, 14, 2.4, 10, 12, '#ffffff'], [-120, 20, 2, 8, 5, '#d8e4ff']], key: { az: -48, el: 30, int: 2.6, color: '#ffffff' } },
+  soft: { label: 'Soft', sky: '#d4d8de', ground: '#7c818a', panels: [[30, 30, 12, 8, 1.75, '#ffffff'], [-60, 25, 10, 8, 1.3, '#ffffff'], [0, 85, 12, 12, 1.25, '#ffffff']], key: { az: 25, el: 55, int: 1.1, color: '#ffffff' } },
+  dramatic: { label: 'Dramatic', sky: '#1c1d22', ground: '#060607', panels: [[115, 14, 2.4, 10, 12, '#ffffff'], [-120, 20, 2, 8, 5, '#d8e4ff'], [176, 24, 13, 3.4, 0.55, '#dfe6ff']], key: { az: -48, el: 30, int: 2.6, color: '#ffffff' } },
   sunset: { label: 'Golden', sky: '#e9a56c', ground: '#3b2a2d', panels: [[70, 6, 10, 3, 9, '#ffb36b'], [-100, 30, 6, 6, 1.5, '#8fa6ff']], key: { az: 70, el: 14, int: 2.2, color: '#ffbf8a' } },
   cool: { label: 'Cool', sky: '#a9bfd6', ground: '#1d2633', panels: [[-35, 28, 8, 5, 5, '#e6f0ff'], [150, 20, 3, 8, 4, '#bcd4ff'], [0, 80, 8, 4, 2, '#ffffff']], key: { az: -30, el: 40, int: 1.6, color: '#eaf2ff' } }
 };
@@ -137,7 +141,7 @@ const EFFECTS = {
 
 const ANIM = ['camera.yaw', 'camera.pitch', 'camera.roll', 'camera.zoom', 'camera.panX', 'camera.panY', 'camera.fov',
   'device.rotX', 'device.rotY', 'device.rotZ', 'device.posX', 'device.posY', 'device.scale', 'device.lid', 'device.fold', 'device.scroll', 'device.mediaX',
-  'lens.focus', 'lens.blur', 'lens.tiltPos', 'lens.radCX', 'lens.radCY', 'lens.dirAngle', 'light.keyAz', 'light.keyEl', 'light.keyInt', 'light.envRot'];
+  'lens.focus', 'lens.blur', 'lens.tiltPos', 'lens.radCX', 'lens.radCY', 'lens.dirAngle', 'light.keyAz', 'light.keyEl', 'light.keyInt', 'light.envRot', 'light.screen'];
 
 // radii order: bottom-right, top-right, top-left, bottom-left. n = superellipse exponent (2 = circular corner)
 function rrShape(w, h, r, n = 2, seg = 20) {
@@ -239,6 +243,101 @@ function lensAt(M, x, y, z, r, dir = -1) {
   return g;
 }
 
+/* Camera glass. Behind each cover the picture is worked out per pixel instead of modelled: the view ray bends into
+   the glass, passes a stack of black baffles and meets three coated elements at different depths and curvatures.
+   Each one mirrors the studio lights at its own size and in its own coating colour, so a lens has the depth, the
+   violet and green glints and the shifting rings of a real one from any angle. */
+const LENS_U = { uKeyDir: { value: new T.Vector3(0, 1, 0) }, uKeyCol: { value: new T.Vector3(1, 1, 1) } };
+function lensMaterial() {
+  const m = new T.MeshPhysicalMaterial({ color: 0x000000, metalness: 0, roughness: 0.03, specularIntensity: 0.42 });
+  m.customProgramCacheKey = () => 'diora-lens';
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, LENS_U);
+    sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec2 vLQ; varying vec3 vLV; varying mat3 vLM;'), '#include <project_vertex>', '#include <project_vertex>\nvLQ = uv * 2.0 - 1.0; vLV = -mvPosition.xyz * mat3(modelViewMatrix); vLM = mat3(modelMatrix);');
+    let f = need(sh.fragmentShader, '#include <common>', '#include <common>\nvarying vec2 vLQ; varying vec3 vLV; varying mat3 vLM; uniform vec3 uKeyDir, uKeyCol;');
+    f = need(f, '#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
+      vec3 lnEnv(vec3 l, float rough) {
+        #ifdef ENVMAP_TYPE_CUBE_UV
+          return textureCubeUV(envMap, normalize(vLM * l), rough).rgb * envMapIntensity;
+        #else
+          return vec3(0.2);
+        #endif
+      }
+      // one coated element: a spherical face with its top at depth z, radius of curvature R (negative = hollow) and rim e
+      vec3 lnFace(vec3 o, vec3 d, float z, float R, float e, vec3 tint, float hot, float aa) {
+        float s = sign(R); R = abs(R); vec3 C = vec3(0.0, 0.0, -z - s * R), oc = o - C; float b = dot(oc, d), q = b * b - dot(oc, oc) + R * R; if (q < 0.0) return vec3(0.0);
+        vec3 p = o + d * (-b - s * sqrt(q)), n = (p - C) / R * s, r = reflect(d, n); float in1 = 1.0 - smoothstep(e - aa, e + aa, length(p.xy));
+        float fr = 1.0 + 5.0 * pow(1.0 - clamp(dot(-d, n), 0.0, 1.0), 3.0), sp = pow(max(dot(normalize(vLM * r), uKeyDir), 0.0), hot);
+        return (lnEnv(r, 0.04) + uKeyCol * sp * 5.0) * tint * fr * in1;
+      }
+      vec3 lnLook(vec2 q, vec3 v) {
+        v = normalize(v); vec3 d = refract(-v, vec3(0.0, 0.0, 1.0), 0.74), o = vec3(q, 0.0); float aa = max(fwidth(length(q)) * 0.8, 0.002);
+        vec2 L = normalize((uKeyDir * vLM).xy + 1e-4);
+        // the bottom of the barrel: the iris round a black pupil
+        vec3 p = o + d * (1.15 / -d.z); float a = length(p.xy); vec3 c = mix(vec3(0.0), vec3(0.010, 0.012, 0.020), smoothstep(0.2, 0.2 + aa * 2.0, a));
+        c += vec3(0.05, 0.055, 0.08) * (1.0 - smoothstep(0.0, 0.02 + aa, abs(a - 0.215))) * (0.4 + 0.6 * max(dot(p.xy / max(a, 1e-3), L), 0.0));
+        c += lnFace(o, d, 0.92, -1.5, 0.34, vec3(0.90, 0.36, 0.22) * 0.030, 260.0, aa);
+        // baffles from the deepest to the nearest: a black ledge with a fine lit lip on the side facing the light
+        for (int i = 0; i < 4; i++) {
+          float k = float(i), z = 0.82 - k * 0.235 + 0.03 * sin(k * 2.7), r = 0.40 + k * 0.142 + 0.022 * sin(k * 2.1 + 0.6); p = o + d * (z / -d.z); a = length(p.xy); vec2 u = p.xy / max(a, 1e-3);
+          float lit = pow(max(dot(u, -L) * 0.5 + 0.5, 0.0), 3.0), lip = 1.0 - smoothstep(0.0, 0.012 + aa, abs(a - r - 0.008));
+          vec3 ledge = vec3(0.006, 0.006, 0.008) + vec3(0.012) * lit * smoothstep(r + 0.10, r, a) + vec3(0.12, 0.125, 0.14) * lip * (0.05 + lit) * (0.55 + 0.45 * cos(k * 2.4));
+          c = mix(c, ledge, smoothstep(r - aa, r + aa, a));
+          if (i == 1) c += lnFace(o, d, 0.46, 1.15, 0.56, vec3(0.16, 0.85, 0.58) * 0.024, 420.0, aa);
+          if (i == 2) c += lnFace(o, d, 0.26, -2.6, 0.70, vec3(0.50, 0.30, 0.95) * 0.022, 600.0, aa);
+        }
+        c += lnFace(o, d, 0.10, 1.55, 0.84, vec3(0.36, 0.30, 1.0) * 0.046, 900.0, aa);
+        return c;
+      }`);
+    sh.fragmentShader = need(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lnLook(vLQ, vLV);');
+  };
+  return m;
+}
+// Where a lens ring stands on the body it darkens the metal round its foot and throws a short soft shadow away from
+// the key light: a dark ring laid just above the surface, measured in ring radii.
+function ringShadeMaterial() {
+  return new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: LENS_U, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    vertexShader: 'attribute float proud; varying vec2 q; varying vec2 off; uniform vec3 uKeyDir; void main() { q = uv; vec3 l = normalize((vec4(uKeyDir, 0.0) * modelMatrix).xyz); off = l.z > 0.02 ? l.xy / max(l.z, 0.35) * proud : vec2(9.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 q, off; void main() { float d = max(length(q) - 1.0, 0.0), ao = 0.5 * exp(-d / 0.075) + 0.16 * exp(-d / 0.3);
+      float s = length(q + off) - 1.0, sh = 0.34 * (1.0 - smoothstep(-0.16, 0.16, s)); float a = 1.0 - (1.0 - ao) * (1.0 - sh); a *= 1.0 - smoothstep(0.7, 0.95, max(abs(q.x), abs(q.y)) - 1.0); if (a < 0.004) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, a); }` });
+}
+function ringShade(M, r, h, dir = -1) {
+  const g = new T.PlaneGeometry(r * 4, r * 4), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4 - 2, uv.getY(i) * 4 - 2);
+  g.setAttribute('proud', new T.Float32BufferAttribute(new Float32Array(uv.count).fill(h / r), 1));
+  const m = new T.Mesh(g, M.ringShade); if (dir < 0) m.rotation.y = Math.PI; m.position.z = dir * 0.012; m.renderOrder = 1; m.userData.shade = true; return m;
+}
+const need = (s, a, b) => { if (!s.includes(a)) throw new Error('shader chunk changed: ' + a.slice(0, 40)); return s.replace(a, b); };
+/* Real pixels. Zoomed in until one pixel of the display covers several pixels of the picture, the screen breaks up
+   into its light-emitting dots: a diamond layout of green ovals with red and blue between them on phone OLEDs, upright
+   red, green and blue bars on laptops, tablets and monitors. Pixel counts are each device's own (see DEVICES). */
+const PIXU = { uPix: { value: new T.Vector2(1206, 2622) }, uOled: { value: 1 }, uPixOn: { value: 1 } };
+function addPixels(m) {
+  m.customProgramCacheKey = () => 'diora-screen';
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, PIXU);
+    sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec2 vSU;'), '#include <begin_vertex>', '#include <begin_vertex>\nvSU = uv;');
+    let f = need(sh.fragmentShader, '#include <common>', `#include <common>
+      varying vec2 vSU; uniform vec2 uPix; uniform float uOled, uPixOn; uniform mat3 uvTransform;
+      float pxDot(vec2 p, vec2 r, float aa) { float d = length(p / r) - 1.0; return 1.0 - smoothstep(-aa, aa, d); }
+      float pxDia(vec2 p, float r, float aa) { float d = (abs(p.x) + abs(p.y)) / r - 1.0; return 1.0 - smoothstep(-aa, aa, d); }
+      float pxBar(vec2 p, vec2 h, float aa) { vec2 q = abs(p) - h + 0.05; return 1.0 - smoothstep(0.05 - aa, 0.05 + aa, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)); }`);
+    // how big a display pixel is on the picture decides how far the dots separate
+    f = need(f, '#include <map_fragment>', `vec4 pxBase = texture2D(map, vUv); vec2 pp = vSU * uPix, fw = fwidth(pp); float per = 1.0 / max(max(fw.x, fw.y), 1e-5), pk = uPixOn * smoothstep(3.0, 7.5, per);
+      if (pk > 0.001) {
+        vec2 c = floor(pp), q = fract(pp) - 0.5; float aa = clamp(1.6 / per, 0.02, 0.5); vec3 e = vec3(0.0);
+        vec3 col = texture2DLodEXT(map, (uvTransform * vec3((c + 0.5) / uPix, 1.0)).xy, 0.0).rgb;
+        if (uOled > 0.5) {
+          // green on every pixel, red and blue taking turns between them
+          e.g = pxDot(q - vec2(0.0, 0.0), vec2(0.17, 0.235), aa * 2.6) * 1.05;
+          for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { vec2 k = c + vec2(float(i), float(j)); vec2 o = vec2(float(i), float(j)) - 0.5; bool red = mod(k.x + k.y, 2.0) < 0.5;
+            float d = pxDia(q - o, red ? 0.36 : 0.41, aa * 1.6); if (red) e.r += d * 0.9; else e.b += d * 0.9; }
+        } else { vec2 h = vec2(0.115, 0.42); e = vec3(pxBar(q + vec2(0.333, 0.0), h, aa), pxBar(q, h, aa), pxBar(q - vec2(0.333, 0.0), h, aa)); }
+        pxBase.rgb = mix(pxBase.rgb, col * e * 2.1 + col * 0.02, pk);
+      }
+      diffuseColor *= pxBase;`);
+    sh.fragmentShader = f;
+  };
+}
 function makeMats() {
   const P = (o) => new T.MeshPhysicalMaterial(o);
   const M = {
@@ -249,8 +348,8 @@ function makeMats() {
     ring: P({ color: 0x9a9da3, metalness: 1, roughness: 0.2 }),
     lens: P({ color: 0x0a0d14, metalness: 0.3, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02 }),
     flash: new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.25, metalness: 0 }),
-    key: new T.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.62, metalness: 0 }),
-    well: new T.MeshStandardMaterial({ color: 0x232427, roughness: 0.85, metalness: 0.1 }),
+    key: P({ color: 0x111214, roughness: 0.58, metalness: 0, specularIntensity: 0.5 }),
+    well: P({ color: 0x060607, roughness: 0.9, metalness: 0, specularIntensity: 0.25 }),
     pad: P({ metalness: 0.7, roughness: 0.36 }),
     band: P({ metalness: 0, roughness: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.6 }),
     card: P({ metalness: 0, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
@@ -267,7 +366,7 @@ function makeMats() {
     camGlass: new T.MeshPhysicalMaterial({ color: 0x0a1020, metalness: 0.2, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02 }),
     camIris: new T.MeshPhysicalMaterial({ color: 0x1b2a4a, metalness: 0.5, roughness: 0.15, emissive: 0x050a18 }),
     camGlint: new T.MeshBasicMaterial({ color: 0x6f7c99, transparent: true, opacity: 0.55 }),
-    legend: new T.MeshBasicMaterial({ color: 0xc9cdd2, transparent: true, depthWrite: false }),
+    legend: new T.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.7, metalness: 0, transparent: true, depthWrite: false }),
     grille: new T.MeshBasicMaterial({ color: 0x0b0c0e, transparent: true, depthWrite: false }),
     screen: new T.MeshBasicMaterial({ color: 0xffffff }),
     glare: P({ color: 0x000000, metalness: 0, roughness: 0.04, transparent: true, depthWrite: false }),
@@ -291,6 +390,8 @@ function makeMats() {
     magFloor: P({ color: 0x8d9095, metalness: 1, roughness: 0.38 }),
     pin: P({ color: 0xe2e2e4, metalness: 1, roughness: 0.22 })
   };
+  if (isGL2) addPixels(M.screen);
+  M.lensLook = lensMaterial(); M.ringShade = ringShadeMaterial();
   M.flash.map = flashTex(); M.flash.color.set(0xffffff);
   // the pupil sits a hair above the curved element: offset its depth so it never flickers
   M.pupil = new T.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -412,10 +513,10 @@ function lensPro(M, r, dir = -1, ringMat = M.lensRing, h = 1.2, o = {}) {
     else add(lathe([[r, -0.03], ...top], 96, 35), ringMat, true);
     // black bezel: a fine raised lip, then a slope down to the sapphire, then the barrel under it
     add(lathe([[rc, h - 0.32], [rc - r * 0.025, h - 0.25], [rc - r * 0.05, h - 0.27], [ga + 0.01, gz + 0.02], [ga, gz - 0.02]], 96, 30), M.camRing);
-    add(lathe([[ga, gz - 0.02], [r * 0.7, gz - (gz - floor) * 0.35], [r * 0.63, gz - (gz - floor) * 0.42], [r * 0.6, floor]], 72, 30), M.barrel);
+    if (o.af) add(lathe([[ga, gz - 0.02], [r * 0.7, gz - (gz - floor) * 0.35], [r * 0.63, gz - (gz - floor) * 0.42], [r * 0.6, floor]], 72, 30), M.barrel);
+    const sd = ringShade(M, r, h, 1); g.add(sd);
   } else {
     add(lathe([[r, 0], [r, h], [r * 0.93, h + 0.03], [r * 0.86, h + 0.02], [ga, h - 0.02]], 72, 30), M.camRing);
-    add(lathe([[ga, h - 0.02], [ga * 0.95, floor + 0.05], [r * 0.6, floor]], 72, 30), M.barrel);
   }
   if (o.af) {
     // laser autofocus: no lens, a black window with the emitter and the receiver as two dark spots
@@ -423,14 +524,8 @@ function lensPro(M, r, dir = -1, ringMat = M.lensRing, h = 1.2, o = {}) {
     const cv = add(capGeo(ga + 0.005, 0.05), M.lensGlass); cv.position.z = gz - 0.005; cv.renderOrder = 4;
     return g;
   }
-  // coated front element: a low dome that picks up violet and green from its coating
-  const ea = r * 0.6, es = flush ? Math.max(0.03, (gz - floor) * 0.45) : (gz - floor) * 0.55;
-  const el = add(capGeo(ea, es), M.coat); el.position.z = floor;
-  // the pupil: a black aperture at the centre of the element, with a thin bright retaining ring
-  const pr = r * (flush ? 0.16 : 0.13), pz = floor + es + 0.012;
-  const pupil = add(new T.CircleGeometry(pr, 48), M.pupil); pupil.position.z = pz;
-  // sapphire: a barely domed cover that only adds reflections, so everything below stays visible
-  const cover = add(capGeo(ga + 0.005, flush ? 0.03 : 0.05), M.lensGlass); cover.position.z = gz - 0.005; cover.renderOrder = 4;
+  // the sapphire cover, with everything that lies under it (see lensMaterial)
+  const look = add(new T.CircleGeometry(ga + 0.04, 96), M.lensLook); look.position.z = gz - 0.012;
   return g;
 }
 // LED flash: a thin metal rim round a frosted diffuser with Fresnel rings, under a clear cover
@@ -864,7 +959,11 @@ function buildLaptop(M, S) {
   [[new T.RingGeometry(0.62, 1.12, 48), M.camRing], [new T.CircleGeometry(0.64, 48), M.coat], [new T.RingGeometry(0.28, 0.4, 40), M.camIris], [new T.CircleGeometry(0.22, 32), M.pupil]]
     .forEach(([geo, mat], i) => { const m = new T.Mesh(geo, mat); m.position.z = i * 0.004; m.renderOrder = 2 + i; cam.add(m); });
   const glare = flat(rrShape(W - 2 * gi, Hl - 2 * gi, S.R - gi, 2.2, 16), M.glare, 0.09); glare.position.y = Hl / 2; lid.add(glare);
-  return { model: g, screen: scr, sw, sh, glare, lid, hulls: [base, shell] };
+  // what the light and the lid handle need to know: the lid's half size and middle, the base's half size,
+  // and where the middle of the lid's free edge is at any opening angle
+  const grip = { path: 'device.lid', min: 0, max: 135, half: 27, dir: new T.Vector3(1, 0, 0),
+    at: (a, out) => { const r = (90 - a) * deg, y = Hl + 9, z = -Lt / 2; return out.set(0, lid.position.y + y * Math.cos(r) - z * Math.sin(r), lid.position.z + y * Math.sin(r) + z * Math.cos(r)); } };
+  return { model: g, screen: scr, sw, sh, glare, lid, lidRect: [W / 2, Hl / 2, Hl / 2], baseBox: [W / 2, top, Dp / 2], hinge: grip, hulls: [base, shell] };
 }
 
 // iPhone Duo. Open 164.6 × 117.8 × 5.2 mm with a 1878 × 2670 inner display at 430 ppi;
@@ -956,7 +1055,9 @@ function buildDuo(M) {
     body.position.set(hw / 4 * (1 - c), 0, -hw / 4 * s);
   };
   fold(180);
-  return { model: g, screen: scr, sw, sh, glare, fold, hulls: [bodyL, bodyR] };
+  const hinge = { path: 'device.fold', min: 0, max: 180, half: 16, dir: new T.Vector3(0, 1, 0),
+    at: (a, out) => { const th = (180 - a) * deg, c = Math.cos(th), s = Math.sin(th), x = hw + 8; return out.set(hw / 4 * (1 - c) + x * c + zA * s, 0, -hw / 4 * s + zA + x * s - zA * c); } };
+  return { model: g, screen: scr, sw, sh, glare, fold, hinge, hulls: [bodyL, bodyR] };
 }
 function buildDuoClosed(M) {
   // two 5.2 mm halves 0.9 mm apart; the hinge spine runs down the left edge, the cameras face backwards
@@ -1492,6 +1593,10 @@ function barCanvas(dark) {
 const BG_PRESETS = {
   mono: { label: 'Mono', base: '#0c0c0e', f: [[0.5, 0.0, 0.75, '#6b6d74', 0.9], [0.5, 1.1, 0.6, '#26272c', 0.8]] },
   metal: { label: 'Metal', base: '#3a3b3f', f: [[0.2, 0.1, 0.8, '#b9bcc2', 0.85], [0.9, 0.9, 0.7, '#1b1c20', 0.9], [0.65, 0.35, 0.35, '#e7e9ec', 0.35]] },
+  dawn: { label: 'Dawn', base: '#e4dbd6', f: [[0.0, 0.05, 0.75, '#ffc7a2', 1], [0.32, 0.5, 0.5, '#f6d3c2', 0.8], [1.0, 0.0, 0.85, '#8fb4ea', 0.95], [0.95, 0.75, 0.6, '#b9cbe6', 0.7]] },
+  clay: { label: 'Clay', base: '#c9876b', f: [[0.1, 0.0, 0.8, '#f0c3a4', 1], [0.9, 0.15, 0.6, '#e3a182', 0.8], [0.6, 1.0, 0.8, '#9c5742', 0.85]] },
+  lilac: { label: 'Lilac', base: '#cfc6ea', f: [[0.0, 0.0, 0.7, '#fbe4ef', 1], [1.0, 0.1, 0.7, '#a9b6f4', 0.9], [0.5, 1.0, 0.7, '#dccdf3', 0.8]] },
+  haze: { label: 'Soft grey', base: '#d9dadc', f: [[0.5, 0.05, 0.75, '#f7f7f8', 1], [0.1, 0.95, 0.6, '#c3c5c9', 0.8], [0.95, 0.9, 0.6, '#c9cbd0', 0.7]] },
   airy: { label: 'Airy', base: '#eef0f3', f: [[0.15, 0.1, 0.7, '#ffffff', 1], [0.85, 0.95, 0.75, '#d6dbe3', 0.9], [0.8, 0.2, 0.4, '#f6efe8', 0.6]] },
   aurora: { label: 'Aurora', base: '#050816', f: [[0.25, 0.8, 0.6, '#0a7cff', 0.9], [0.7, 0.35, 0.55, '#16e0c8', 0.65], [0.95, 0.9, 0.45, '#5b2bff', 0.7]] },
   spectrum: { label: 'Spectrum', base: '#09060f', f: [[0.1, 0.2, 0.5, '#ff2d7a', 0.8], [0.45, 0.85, 0.55, '#16d27f', 0.75], [0.9, 0.3, 0.55, '#2f7bff', 0.8], [0.7, 0.05, 0.35, '#ffcc2d', 0.5]] },
@@ -1652,8 +1757,10 @@ function sizeTargets(w, h) {
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const passMat = (frag, uniforms) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, blending: T.NoBlending });
 
+const TURN = { value: 0 };   // 0 to 1; see Smoothing
 const dofMat = passMat(`
 #include <packing>
+uniform float turn;
 uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 res; uniform float near; uniform float far;
 uniform float focus; uniform float range; uniform float falloff; uniform float maxR; uniform float boost; uniform int shape;
 varying vec2 vUv;
@@ -1665,7 +1772,7 @@ void main(){
   vec4 acc = c0; float ws = 1.0;
   const int N = 80; const float GA = 2.39996323;
   for (int i = 1; i < N; i++) {
-    float fi = float(i); float r = sqrt(fi / float(N)) * maxR; float a = fi * GA;
+    float fi = float(i); float r = sqrt(fi / float(N)) * maxR; float a = fi * GA + turn * 6.2831853;
     vec2 o = vec2(cos(a), sin(a)) * r;
     if (shape == 1 && hexd(o / max(maxR, 0.001)) > 0.93) continue;
     vec2 uv = vUv + o / res;
@@ -1677,10 +1784,10 @@ void main(){
     acc += s * w; ws += w;
   }
   gl_FragColor = acc / ws;
-}`, { tColor: { value: null }, tDepth: { value: null }, res: { value: new T.Vector2() }, near: { value: 0.1 }, far: { value: 50 }, focus: { value: 6 }, range: { value: 0.1 }, falloff: { value: 1 }, maxR: { value: 10 }, boost: { value: 0.5 }, shape: { value: 0 } });
+}`, { turn: TURN, tColor: { value: null }, tDepth: { value: null }, res: { value: new T.Vector2() }, near: { value: 0.1 }, far: { value: 50 }, focus: { value: 6 }, range: { value: 0.1 }, falloff: { value: 1 }, maxR: { value: 10 }, boost: { value: 0.5 }, shape: { value: 0 } });
 
 const sblurMat = passMat(`
-uniform sampler2D tColor; uniform vec2 res; uniform int mode; uniform float amount; uniform float aspect;
+uniform float turn; uniform sampler2D tColor; uniform vec2 res; uniform int mode; uniform float amount; uniform float aspect;
 uniform float tiltPos; uniform float tiltWidth; uniform float tiltFeather; uniform float tiltAngle;
 uniform vec2 rc; uniform float radSharp; uniform float radFeather; uniform float dirAngle;
 varying vec2 vUv;
@@ -1693,17 +1800,17 @@ float mask(vec2 uv){
 void main(){
   vec4 c = texture2D(tColor, vUv);
   if (mode == 3) { float a = radians(dirAngle); vec2 d = vec2(cos(a), sin(a)) * amount * 2.0 / res; vec4 s = vec4(0.0);
-    for (int i = 0; i < 33; i++) { s += texture2D(tColor, vUv + d * (float(i) / 32.0 - 0.5)); } gl_FragColor = s / 33.0; return; }
+    for (int i = 0; i < 33; i++) { s += texture2D(tColor, vUv + d * ((float(i) + turn) / 32.0 - 0.5)); } gl_FragColor = s / 33.0; return; }
   if (mode == 4) { float k = amount / 260.0; vec4 s = vec4(0.0); vec2 dd = vUv - rc;
-    for (int i = 0; i < 33; i++) { float f = float(i) / 32.0; s += texture2D(tColor, rc + dd * (1.0 - k * f * smoothstep(radSharp, radSharp + max(radFeather, 0.001), length(dd * vec2(aspect, 1.0))))); }
+    for (int i = 0; i < 33; i++) { float f = (float(i) + turn) / 32.0; s += texture2D(tColor, rc + dd * (1.0 - k * f * smoothstep(radSharp, radSharp + max(radFeather, 0.001), length(dd * vec2(aspect, 1.0))))); }
     gl_FragColor = s / 33.0; return; }
   float r = amount * mask(vUv);
   if (r < 0.5) { gl_FragColor = c; return; }
   vec4 s = c; float ws = 1.0;
-  for (int i = 1; i < 64; i++) { float fi = float(i); float rr = sqrt(fi / 64.0) * r; float a = fi * 2.39996323;
+  for (int i = 1; i < 64; i++) { float fi = float(i); float rr = sqrt(fi / 64.0) * r; float a = fi * 2.39996323 + turn * 6.2831853;
     s += texture2D(tColor, vUv + vec2(cos(a), sin(a)) * rr / res); ws += 1.0; }
   gl_FragColor = s / ws;
-}`, { tColor: { value: null }, res: { value: new T.Vector2() }, mode: { value: 1 }, amount: { value: 10 }, aspect: { value: 1 },
+}`, { turn: TURN, tColor: { value: null }, res: { value: new T.Vector2() }, mode: { value: 1 }, amount: { value: 10 }, aspect: { value: 1 },
   tiltPos: { value: 0.5 }, tiltWidth: { value: 0.2 }, tiltFeather: { value: 0.25 }, tiltAngle: { value: 0 },
   rc: { value: new T.Vector2(0.5, 0.5) }, radSharp: { value: 0.2 }, radFeather: { value: 0.3 }, dirAngle: { value: 0 } });
 
@@ -1719,20 +1826,7 @@ void main(){ vec3 s = vec3(0.0); float ws = 0.0;
   gl_FragColor = vec4(s / ws, 1.0); }`,
 { tColor: { value: null }, dir: { value: new T.Vector2(1, 0) }, res: { value: new T.Vector2() }, rad: { value: 1 } });
 
-const finalMat = passMat(`
-uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tBgImg;
-uniform vec2 res; uniform float scale; uniform float seed; uniform float aspect;
-uniform float exposure; uniform float contrast; uniform float saturation; uniform float temp; uniform float tint; uniform int tone;
-uniform float bloom; uniform float sharpen; uniform float sharpenRad; uniform float ca;
-uniform float vignette; uniform float vignetteSoft; uniform float grain; uniform float grainSize;
-uniform int bgMode; uniform vec3 bg1; uniform vec3 bg2; uniform float bgAngle; uniform float bgBlur; uniform float bgAspect; uniform float bgDim;
-uniform float fisheye; uniform float pixel; uniform float pixelSize; uniform float leak; uniform float leakAngle; uniform vec3 leakColor; uniform float fade;
-varying vec2 vUv;
-vec3 toSRGB(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
-float sh(float x){ const float s = 0.88; return x < s ? x : s + (1.0 - s) * (1.0 - exp(-(x - s) / (1.0 - s))); }
-vec3 shoulder(vec3 c){ return vec3(sh(c.r), sh(c.g), sh(c.b)); }
-vec3 filmic(vec3 x){ x *= 1.2; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+const BG_GLSL = `uniform int bgMode; uniform vec3 bg1; uniform vec3 bg2; uniform float bgAngle; uniform float bgBlur; uniform float bgAspect; uniform float bgDim;
 vec3 bgColor(vec2 uv){
   if (bgMode == 0) return bg1;
   if (bgMode == 1) { float a = radians(bgAngle); vec2 d = vec2(sin(a), cos(a)); vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
@@ -1745,7 +1839,21 @@ vec3 bgColor(vec2 uv){
       s += texture2D(tBgImg, q + vec2(cos(a), sin(a)) * r / res, lod).rgb; } s /= 32.0; }
     return s * (1.0 - bgDim); }
   return vec3(0.0);
-}
+}`;
+const finalMat = passMat(`
+uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tBgImg;
+uniform vec2 res; uniform float scale; uniform float seed; uniform float aspect;
+uniform float exposure; uniform float contrast; uniform float saturation; uniform float temp; uniform float tint; uniform int tone;
+uniform float bloom; uniform float sharpen; uniform float sharpenRad; uniform float ca;
+uniform float vignette; uniform float vignetteSoft; uniform float grain; uniform float grainSize;
+uniform float fisheye; uniform float pixel; uniform float pixelSize; uniform float leak; uniform float leakAngle; uniform vec3 leakColor; uniform float fade;
+varying vec2 vUv;
+vec3 toSRGB(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+float sh(float x){ const float s = 0.88; return x < s ? x : s + (1.0 - s) * (1.0 - exp(-(x - s) / (1.0 - s))); }
+vec3 shoulder(vec3 c){ return vec3(sh(c.r), sh(c.g), sh(c.b)); }
+vec3 filmic(vec3 x){ x *= 1.2; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+` + BG_GLSL + `
 void main(){
   vec2 uv = vUv; vec2 px = 1.0 / res;
   if (fisheye != 0.0) { vec2 p = (uv - 0.5) * vec2(aspect, 1.0); float r2 = dot(p, p) / (0.25 * (aspect * aspect + 1.0));
@@ -1812,7 +1920,7 @@ const fill = new T.DirectionalLight(0xffffff, 0.3); scene.add(fill, fill.target)
 const SHADOW_RES = 1024;
 const shTarget = (n, depth) => new T.WebGLRenderTarget(n, n, { depthBuffer: depth, stencilBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false });
 const shKey = { occ: shTarget(SHADOW_RES, true), a: shTarget(SHADOW_RES, false), sharp: shTarget(SHADOW_RES, false), b: shTarget(SHADOW_RES / 2, false), soft: shTarget(SHADOW_RES / 2, false), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 60), mat: new T.Matrix4() };
-const shCon = { occ: shTarget(SHADOW_RES / 2, true), a: shTarget(SHADOW_RES / 2, false), sharp: shTarget(SHADOW_RES / 2, false), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 60), mat: new T.Matrix4() };
+const shCon = { occ: shTarget(SHADOW_RES / 2, true), a: shTarget(SHADOW_RES / 2, false), sharp: shTarget(SHADOW_RES / 2, false), b: shTarget(SHADOW_RES / 4, false), soft: shTarget(SHADOW_RES / 4, false), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 60), mat: new T.Matrix4() };
 const occMat = new T.ShaderMaterial({
   uniforms: { floorY: { value: 0 }, hRange: { value: 1 } }, side: T.DoubleSide, toneMapped: false,
   vertexShader: 'uniform float floorY, hRange; varying float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = (w.y - floorY) / hRange; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -1830,7 +1938,7 @@ const floorMat = new T.ShaderMaterial({
   transparent: true, depthWrite: false, toneMapped: false,
   uniforms: { tSharp: { value: shKey.sharp.texture }, tSoft: { value: shKey.soft.texture }, tCon: { value: shCon.sharp.texture }, keyMat: { value: shKey.mat }, conMat: { value: shCon.mat }, opacity: { value: 0.4 }, conOn: { value: 1 } },
   vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform sampler2D tSharp, tSoft, tCon; uniform mat4 keyMat, conMat; uniform float opacity, conOn; varying vec3 vW;
+  fragmentShader: `uniform sampler2D tSharp, tSoft, tCon; uniform mat4 keyMat, conMat; uniform float opacity, conOn, flOn; uniform sampler2D tFL; uniform vec3 flBox; varying vec3 vW;
     float inside(vec2 uv) { vec2 d = abs(uv - 0.5); return 1.0 - smoothstep(0.43, 0.5, max(d.x, d.y)); }
     void main() {
       vec4 kc = keyMat * vec4(vW, 1.0); vec2 ku = kc.xy * 0.5 + 0.5;
@@ -1843,8 +1951,11 @@ const floorMat = new T.ShaderMaterial({
       float ch = c.r > 0.003 ? c.g / c.r : 1.0;
       float con = conOn * c.r * (1.0 - smoothstep(0.0, 0.09, ch)) * inside(cu);
       float a = 1.0 - (1.0 - key) * (1.0 - 0.85 * con);
-      if (a < 0.002) discard;
-      gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(opacity * a, 0.0, 1.0));
+      float sa = clamp(opacity * a, 0.0, 1.0); vec3 g = vec3(0.0);
+      if (flOn > 0.5) { vec2 q = (vW.xz - flBox.xy) / flBox.z; vec2 e = 1.0 - smoothstep(0.6, 1.0, abs(q)); g = texture2D(tFL, q * 0.5 + 0.5).rgb * e.x * e.y * 0.55; }
+      float ga = clamp(max(g.r, max(g.g, g.b)), 0.0, 1.0), al = 1.0 - (1.0 - sa) * (1.0 - ga);
+      if (al < 0.002) discard;
+      gl_FragColor = vec4(g / al, al);
     }`
 });
 const floor = new T.Mesh(new T.PlaneGeometry(60, 60), floorMat); floor.rotation.x = -Math.PI / 2; scene.add(floor);
@@ -1871,7 +1982,8 @@ function floorShadow() {
   const fv = floor.visible, prevClear = renderer.getClearAlpha(); floor.visible = false; scene.overrideMaterial = occMat;
   const soft = 2 + shadowSoft * 2.2;
   shadowPass(shKey, shadowDir, ext, [[shKey.occ, shKey.a, shKey.sharp, 2.2], [shKey.occ, shKey.b, shKey.soft, soft], [shKey.soft, shKey.b, shKey.soft, soft * 0.6]]);
-  if (floorMat.uniforms.conOn.value > 0) shadowPass(shCon, new T.Vector3(0, 1, 0), Math.max(size.x, size.z) * 0.5 + 0.3, [[shCon.occ, shCon.a, shCon.sharp, 3.5]]);
+  const real = floor.material === surfMat;
+  if (real || floorMat.uniforms.conOn.value > 0) shadowPass(shCon, new T.Vector3(0, 1, 0), Math.max(size.x, size.z) * 0.5 + (real ? 0.8 : 0.3), real ? [[shCon.occ, shCon.a, shCon.sharp, 3.5], [shCon.occ, shCon.b, shCon.soft, 16], [shCon.soft, shCon.b, shCon.soft, 16]] : [[shCon.occ, shCon.a, shCon.sharp, 3.5]]);
   scene.overrideMaterial = null; floor.visible = fv; renderer.setClearColor(0x000000, prevClear);
 }
 const depthMat = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
@@ -1881,6 +1993,15 @@ const center = new T.Vector3();
 let state = clone(DEFAULTS);
 let dirty = true;
 let envRT = null, envKey = '';
+let softTex = null;
+function softbox() {
+  if (softTex) return softTex; const n = 96, d = new Uint8Array(n * n * 4), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = Math.abs(i / (n - 1) * 2 - 1), v = Math.abs(j / (n - 1) * 2 - 1), e = sm((1 - u) / 0.2) * sm((1 - v) / 0.2), c = 1 - 0.34 * Math.min(1, (u * u + v * v) * 0.62), o = (j * n + i) * 4;
+    d[o] = d[o + 1] = d[o + 2] = Math.round(255 * e * c); d[o + 3] = 255;
+  }
+  softTex = new T.DataTexture(d, n, n, T.RGBAFormat); softTex.magFilter = softTex.minFilter = T.LinearFilter; softTex.needsUpdate = true; return softTex;
+}
 function buildEnv() {
   const L = state.light, P = LIGHTS[L.preset] || LIGHTS.studio;
   const k = L.preset + '|' + (+L.envRot).toFixed(1);
@@ -1893,7 +2014,7 @@ function buildEnv() {
   es.add(new T.Mesh(sky, new T.MeshBasicMaterial({ side: T.BackSide, vertexColors: true })));
   const grp = new T.Group(); grp.rotation.y = L.envRot * deg; es.add(grp);
   P.panels.forEach(([az, el, w, h, int, col]) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(col).multiplyScalar(int), side: T.DoubleSide }));
+    const m = new T.Mesh(new T.PlaneGeometry(w * 1.12, h * 1.12), new T.MeshBasicMaterial({ color: new T.Color(col).multiplyScalar(int * 1.12), side: T.DoubleSide, map: softbox(), transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
     const a = az * deg, e = el * deg;
     m.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(10); m.lookAt(0, 0, 0); grp.add(m);
   });
@@ -1909,18 +2030,27 @@ function makeGrainMap() {
   const N = 512, h = new Float32Array(N * N);
   let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   // overlapping round pits of mixed sizes, wrapped at the edges so the map tiles
-  for (let k = 0; k < 2600; k++) {
-    const cx = rnd() * N, cy = rnd() * N, r = 2 + Math.pow(rnd(), 2.2) * 7, d = 0.35 + rnd() * 0.65, R = Math.ceil(r * 1.6);
+  for (let k = 0; k < 7000; k++) {
+    const cx = rnd() * N, cy = rnd() * N, r = 2 + Math.pow(rnd(), 2) * 4, d = 0.35 + rnd() * 0.65, R = Math.ceil(r * 1.6);
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
       const q = (x * x + y * y) / (r * r); if (q > 2.56) continue;
       const ix = ((Math.floor(cx) + x) % N + N) % N, iy = ((Math.floor(cy) + y) % N + N) % N;
       h[iy * N + ix] -= d * Math.exp(-q * 1.6);
     }
   }
+  // take away the slow lumps (a wide blur of the same map): what is left is an even field of fine pits
+  const wide = Float32Array.from(h), tmp = new Float32Array(N * N), R0 = 9;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < N; y++) { let s = 0; for (let k = -R0; k <= R0; k++) s += wide[y * N + ((k + N) % N)]; for (let x = 0; x < N; x++) { tmp[y * N + x] = s / (2 * R0 + 1); s += wide[y * N + ((x + R0 + 1) % N)] - wide[y * N + ((x - R0 + N) % N)]; } }
+    for (let x = 0; x < N; x++) { let s = 0; for (let k = -R0; k <= R0; k++) s += tmp[((k + N) % N) * N + x]; for (let y = 0; y < N; y++) { wide[y * N + x] = s / (2 * R0 + 1); s += tmp[((y + R0 + 1) % N) * N + x] - tmp[((y - R0 + N) % N) * N + x]; } }
+  }
+  for (let i = 0; i < h.length; i++) h[i] -= wide[i];
   const img = new Uint8Array(N * N * 4), at = (x, y) => h[((y + N) % N) * N + ((x + N) % N)];
+  let vr = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = (at(x + 1, y) - at(x - 1, y)) * 0.5; vr += d * d; }
+  const gs = 127 / (3.4 * Math.sqrt(vr / (N * N)));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = (at(x + 1, y) - at(x - 1, y)) * 0.5, dy = (at(x, y + 1) - at(x, y - 1)) * 0.5, o = (y * N + x) * 4;
-    img[o] = clamp(128 - dx * 90, 0, 255); img[o + 1] = clamp(128 - dy * 90, 0, 255); img[o + 2] = 255; img[o + 3] = 255;
+    img[o] = clamp(128 - dx * gs, 0, 255); img[o + 1] = clamp(128 - dy * gs, 0, 255); img[o + 2] = 255; img[o + 3] = 255;
   }
   const t = new T.DataTexture(img, N, N, T.RGBAFormat);
   t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter;
@@ -1928,10 +2058,10 @@ function makeGrainMap() {
 }
 const GRAIN_GLSL = `
 varying vec3 vGP; varying vec3 vGN; uniform float uGrain; uniform sampler2D uGrainMap; uniform mat3 normalMatrix;
-vec2 grS(vec2 uv) { return texture2D(uGrainMap, uv).xy * 2.0 - 1.0; }
+vec2 grS(vec2 uv) { vec2 a = texture2D(uGrainMap, uv).xy * 2.0 - 1.0, b = texture2D(uGrainMap, mat2(0.8, 0.6, -0.6, 0.8) * uv * 0.637 + 0.31).xy * 2.0 - 1.0; return a * 0.75 + (b * mat2(0.8, 0.6, -0.6, 0.8)) * 0.75; }
 `;
 function addGrain(m, kind) {
-  const glass = kind === 'glass', TILE = glass ? '0.5' : '0.45', AMP = glass ? '0.10' : '0.16';
+  const glass = kind === 'glass', TILE = glass ? '0.46' : '0.40', AMP = glass ? '0.016' : '0.022';
   m.customProgramCacheKey = () => 'grain-' + kind;
   m.onBeforeCompile = (sh) => {
     if (!GRAIN.map.value) GRAIN.map.value = makeGrainMap();
@@ -1945,15 +2075,295 @@ function addGrain(m, kind) {
         vec3 g = vec3(0.0, sx.x, sx.y) * w.x + vec3(sy.x, 0.0, sy.y) * w.y + vec3(sz.x, sz.y, 0.0) * w.z;
         vec3 gv = normalMatrix * g; gv -= dot(gv, normal) * normal;
         normal = normalize(normal + gv * uGrain * ${AMP});
-        roughnessFactor = clamp(roughnessFactor + length(g) * 0.12 * uGrain, 0.03, 1.0);
+        roughnessFactor = clamp(roughnessFactor + length(g) * 0.05 * uGrain, 0.03, 1.0);
       }`);
   };
+}
+
+/* Light from the screen. A display is a glowing panel, so it lights whatever it faces: as a MacBook opens, its
+   picture washes over the keys, the aluminium and the table in its own colours. Each frame the picture is drawn
+   into a small mipmapped texture, and the parts of the base read their light from that rectangle with linearly
+   transformed cosines (Heitz, Dupuy, Hill and Neubelt, 2016; table resampled from three.js, MIT), so matte keys
+   take a soft wash and metal takes a stretched reflection. The lid also blocks the room light it covers and
+   throws its own shadow from a light behind it. */
+const LTC_TABLE = 'ADwAAAAAUAEAPAAAAABLGAA8AAAAAEcgADwAAAAAziQAPAAAAABFKAA8AAAAAKsqADwAAAAAzSwAPAAAAACKLgA8AAAAAEUwADwAAAAAaDEAPAAAAACsMgA8AAAAAPkzADwAAAAAuTQAPAAAAACKNQA8AAAAAGI2ADwAAAAAPDcAPAAAAAAUOAA8AAAAAIg4ADwAAAAA/zgAPAAAAAB1OQA8AAAAAOc5ADwAAAAAVToAPAAAAAC9OgA8AAAAAB47ADwAAAAAdzsAPAAAAADJOwA8AAAAAAk8ADwAAAAAKTwAPAAAAABFPAA8AAAAAF08ADwAAAAAcjwAPAAAAACDPPs7D4DVKU8B/DtDhtUpSRj8Oz2O1SlFIPw7ApPVKcwk/Ds6ltUpQyj8O92Y1SmoKvw7AJvVKcss/DvEnNUphi78Ozme1SlDMPw74J/VKWUx/DvJoNQpqDL8O0Wh0Cn0M/w72aLUKbc0/Dvno9EphzX8Oy+kxSleNvw79aTGKTk3/Ds0pbMpEjj8O7mlpSmGOP07zqWAKf04/Tsepl0pczn9OzWmKSnlOf07EKbgKFM6/TvOpYgovDr9O3KlIygdO/07+aRgJ3c7/jtmpGUmyDv+O3ijVyUJPP87/6E8JCk8/ztzoD8iRTwAPOKdEyBdPAA8zpnvG3I8ADyuAvOBgzzvOx6Azy1NAe87PIrPLUIY7zs2ks8tPiDvO/uWzy3EJO87M5rPLTwo7zvYnM8tnSrvO/mezy3DLO87v6DPLXwu7zszos8tPDDvO9ejzy1dMe87v6TOLZ0y7ztipcst6zPvO9Kmzi2vNPA72qfMLX818Ds5qMItVDbxO+Oovy0wN/E7N6mvLQw48jujqZ4tgTjyO96pfy33OPM7FapYLWw59DsVqiAt3zn0O/+p2ixOOvU7x6mELLc69jtvqSEsGTv2O/moXSt0O/g7aKhiKsY7+TuDp1cpCDz7OximQSgoPP07l6RPJkU8/jsXoiEkXTz/O/qdCCByPAA8SQRvgoM83DstgFUwSQHaO6aMVDA3GNo7oZRUMDMg2jszmVQwtyTaO5+cVDAxKNo7N59UMIwq2jsyoVQwtizaOxKjVDBqLto7nqRUMDEw2jvXpVQwTzHaOwanUzCLMts7D6hSMNoz2zsTqVQwozTcO9SpUjBwNdw7WKpLMEQ23Tsxq0cwIDfeO9OrPjACOOA7KawuMHg44TtnrBow7TjjO4Ks9y9jOeU7jKynL9Y55zt+rEAvRTrpO1OswC6vOuw7DqwoLhM77ztoq30tbzvxO4uqwizCO/M7kqn1Kwc89juDqFkqKDz5O8emtChFPPw7faQpJl08/ztpoP0hcjwAPMAItYeEPLw7PIC3MUQBvDsjjrgxJxi8Ox2WuDEjILw735q4MaYkvDsanrgxISi8O8SguDFzKrw73aK4MaUsvTuspLgxUi69OxqmuDEhML07tqe4MTsxvTuhqLcxcjK+O2uptjHAM787pqq3MZM0wDunq7UxWzXBOzusrjEvNsM7tqynMQo3xTswrZ0x6jfIO3+tiDFqOMs7zq1uMd84zzvzrUYxVTnUOwWuEjHJOdk77a3MMDk63ju2rXcwpTrjO2CtFDAKO+c77KxFL2g76jtbrEwuvTvtO2urRC0FPPE7/6k1LCc89TuDqEIqRDz6O/ylGShdPP474aH6I3M8ADyMCUOHhTyVO0qADjM+AZc7lY8QMxMYlzuNlxAzDyCXOz6cEDOPJJc7ip8QMw0olzvjoRAzVCqXOz2kEDOOLJc7xKUQMzQulzuIpxAzDTCYO8KoEDMhMZg7sKkPM1IymTu+qg4znTOaOxSsDzN/NJw7tawNM0E1njtCrQczEzahO82t/TLsNqQ7Y67xMso3qjvPrtoyWTiwOySvuTLOOLg7X6+KMkQ5wTtur0kyuTnKO1Wv9DEqOtM7F6+KMZg62Tuprgwx/zrfOxeugDBfO+M7Zq3ML7Y75zubrIguAjzrO3erOS0lPPA7n6nHK0M89jt2pxspXTz8O1uj/CRzPAA8KwlphIU8XztYgCc0NwFpO3yQLTT1F2k7d5gtNO0faTsEnS00dCRpO3WgLTTpJ2k79qItNC4qajsDpS00cyxqO9GmLTQPLmo7c6gtNOovazudqS00AzFsO7qqLTQsMm07A6wtNHMzbjvJrC00aDRxO4utLDQiNXQ7O64pNPE1eDvcriM0yDZ+O4KvHDSkN4Y7CLAQNEQ4kDs3sPozujidO12wxTMvOas7ZLB3M6U5uTtasBEzGTrGOzOwkjKIOtA76a/8MfE62TtAr1UxVDveO2+uoDCtO+E7fa3CL/875TtzrDYuIzzrO7OqoyxDPPM7cqgYKl08+ztepPMldDwAPK0MJYmHPDQ7ZYDJNC8BNDsjkck0vBc0Ox6ZyTS0HzQ7wJ3JNFQkNDscock0sSc1O/qjyTQCKjU7vqXJNFMsNTvQp8o04y02OxqpyjSyLzY7a6rKNN8wODu5q8o0ATI5O56syjRAMzs7da3JNEs0PjtXrsk0ADVDOySvxzTJNUk74K/BNJ02UTtKsLk0eDdeO5+wrTQsOG071rCYNKI4gDv/sHo0GDmUOw6xTjSPOac7/7ATNAM6tzvUsJIzdDrFO5Cw5zLhOtE7LrAkMkY72Dttr1IxpDvcO1mueDD4O+A7Kq0sLyE85jvKq1wtQjzvOympEytdPPk7DaXpJnQ8ADw9D7mJiDzzOnCAVzUkAfk6wZFcNXwX+Dq7mVw1dB/4OnCeXDUwJPg6uKFcNXEn+Dp3pFw10Cn5Om2mXDUvLPk6X6hcNbIt+jq1qV01ci/7OimrXTW2MPw6VaxdNdAx/jovrV01BzMBOxauXTUrNAU7Eq9dNdo0Czv8r1s1nDUTO2mwVjVtNiA7zLBONUY3MzspsUM1EzhKO26xLzWHOGI7l7EONf44ezussd80dDmRO5uxnDTqOaU7b7FKNF06tzsgsdAzzDrEO7ew8TI1O9E7M7ACMpc71zsurwkx7zvbO9WtDDAfPOE7aKwQLkA86zvdqQQsXTz3O82l4Cd1PAA8dgwyiYo8uDp8gOU1GgG1OlKS4zU0F7U6TJrjNSwftToTn+M1CCS1Okii4zUpJ7U66KTjNZgptjoPp+M1Byy2Os2o5DV8Lbc6RKrkNSsvuDrXq+U1iTC6OsSs5TWaMb06tK3lNccywTqrruU1BjTGOruv5jWxNM46YrDmNWs12jrYsOM1ODbsOkWx3TUPNwU7qLHTNe03Ijv6scE1aTg/OyiynjXhOFw7PbJsNVg5dzsvsiQ1zzmQO/2xyjRDOqU7qrFbNLQ6tzs4sb0zIjvGO6awrjKIO9E7/a+XMeY71juErn8wHDzbO+uswi4/POY7i6p7LF089Tt3pmgodjwAPAENW4mLPGw6hYBeNg0BbDrWkl025RZsOs+aXjbeHmw6pp9eNrcjbDrLol422yZsOk6lXjZbKWw6oqdeNrYrbToxqV42QC1uOsWqXzbdLnA6OqxgNlgwcjoorWE2XjF1OiyuYjaAMno6Na9iNrozgDopsGM2hDSMOrywZjY2NZ06PrFmNv41tTq0sWQ20zbROh6yXDawN/I6eLJMNko4Ezuvsig2wTg4O8Oy8zU6OVg7urKoNbE5eTuDskY1KTqROy2yzDScOqc7sLFDNAw7uDsYsVgzdzvHO2CwIjLaO9A7JK/rMBk81jtrrWwvPjzhOz6r8ixdPPI7KqfeKHc8ADy/DvOJjjwqOo+A2jYBARw6S5PKNpAWHTpDm8s2iR4dOhWgyzZYIx06P6PLNoYmHTqppcs2GSkdOhKoyzZXKx46ianMNgAtHzo2q802iS4hOoGszTYkMCM6gq3PNh4xJzqUrtA2NDItOrCv0jZjMzY6bbDUNlQ0RToIsds2/zRbOpix4TbANXU6F7LgNpE2ljqHsto2bTe9OuayzTYpOOU6KbOsNp44Djs/s3Q2GTk1OzazJDaTOVo7A7O8NQw6ezuksjk1gzqVOySypTT1Oqs7f7EANGU7vDu+sKkyzDvLO8evVjEVPNA75K0IMDw83Dvfq2EtXTzwO9CnUCl5PAA8+A3ciZA8wzmWgCM38gDIObCTKTc1Fsg5qJspNy8eyDlNoCk38yLIOaSjKTcsJsg596UpN9IoyTlKqCk38irKOdWpKje7LMs5lqsrNzAuzTm+rCw32C/QOc+tLjfaMNQ57a4wN+Mx2zkNsDM3BTPmOaiwODcfNPg5SLFCN8Y0EDrlsUw3fTUxOm6yUzdLNlg65bJSNyY3hTpJs0c3Bji0OpOzKjd7OOM6s7PxNvY4ETuns5w2czk5O3ezLDbuOWA7FbOiNWg6gjuPsgM13zqcO+GxUjRRO7A7F7EwM747wTstsLwxETzLO16uVjA7PNc7RKzQLV487Ts4qL8pezwAPDoNZ4mTPGY5nIBrN+MAbzkClHc31RVvOfybdzfQHW85fKB3N4cibzn4o3g3zSVvOTimeDeIKHA5eah4N4gqcDkVqnk3cyxyOeWrejfSLXQ58qx8N2IveDkOrn43kjB9OTevgTeNMYU5ObCFN6IykznasI430TOmOX6xmTeKNMM5I7KrNzk16Tm3sro3ATYVOjazvTfaNkc6oLO1N8A3fDrus5k3VziyOgy0YzfSOOg6CLQNN1I5GDvcs5g20DlDO3+zBjZNOmo78LJbNcg6ijtAsqA0PTukO2exsjOvO7g7d7AiMg08xDvMrqAwOjzSO5GsOS5ePOo7jagtKn08ADwVDmSLljwTOaGAtjfUABI5I5S1N3EVEjkfnLU3bB0SOaGgtTcXIhI5HaS1N2olEjlrprU3OygTOZ6otjcYKhM5Rqq3NycsFTkQrLg3cC0YORqtuzfnLhw5Pq69N0gwIjlyr8I3NDErOVqwyDc7Mjo5ALHSN10zUTmoseM3TDRzOVOy/Tf1NJo58bIIOLQ1zTl5sw44izYGOuizDDhxN0E6HbT/NzE4fjo2tMo3rTi5Oja0dDcuOfM6HLT7NrE5JTvbs2Q2MTpRO02zsjWvOng7krLrNCo7lDu4sRY0nzuuO7ewgjIIPL87O6/mMDg8zDvbrJ8uXzznO9eolSp/PAA8FQ6Qi5o8rDilgNg3xQCxODuU4TcKFbE4NpzhNwUdsTi7oOE3pCGxODSk4TcDJbI4j6bhN9Unsji4qOI3pSmzOGiq4zeyK7U4JqzlNwstuDg3reg3aS69OF+u7Df1L8M4m6/xN9kwzjhysPo30THfOByxBDjlMvo4x7EQOAs0HTl0sh44sDRLORuzLThmNYI5rbM2ODk2wjkStDg4IDcFOj60LjgKOEk6WLQUOIg4izpetNQ3CTnKOka0VzeQOQU7FbS6NhU6NjugswA2ljpiO+CyMTUVO4Y7+7FRNJA7ojv4sN4yAzy3O5+vKTE2PMY7Ja3/LmA84zsjqf8qgjwAPLcOWYmePEE4p4DiN7QATjhIlPk3nxROOESc+TebHE44yqD5Ny0hTjhBpPo3mSRPOKSm+jcwJ084xqj7Ny8pUTh6qvw3EitTODKs/zejLFY4Rq0BOOctWzhxrgQ4Vy9iOLGvBzh7MG44gLANOGQxgjgrsRc4azKfONqxJDiQM8g4ibI3OGo0+Tg1s0o4GzU0OdCzWDjlNXk5KLRdOMs2wzlXtFQ4wjcOOnS0PDhiOFk6e7QTOOY4oTprtK43bjnhOjq0Cjf4ORo75LNJNn46Sjsrs3E1ATt1OzyyiTSAO5Y7MbE2M/w7sDsBsGoxNTzBO2etWy9hPOA7a6lgK4U8ADw6EBCMojzcN6mABDilANM3S5T/NzMU0zdGnP83LxzTN86g/ze0INM3RKT/Ny4k1DeopgA4iSbVN8moADi3KNg3faoBOHAq3Tc1rAM4OizkN0mtBThjLe83dK4IOLYu/ze0rww4HDANOIKwFDj2MCM4L7EgOO8xRDjgsTI4CTNvOJGySDgiNKc4QLNgONE05zjks3M4kzUwOTa0ezh2NoI5arR3OG831DmKtGE4OzglOpO0NzjDOHQ6hrT1N005vDpctFQ32Tn+OhK0jzZmOjM7ZbOtNe46Yzt9sr40cTuHO2SxiDPyO6Y7LrCnMTQ8uzuprbIvYjzdO6upuyuIPAA8jQ2Wh6c8sTalgI03kgAIN0OU8TeNEwg3P5zwN4UbCDfFoPA3OiAINzyk8TeDIwk3nKbxN+AlCzfAqPI3PSgON26q9TfMKRM3LKz4N6ArGjc+rf033iwmN2euAjgVLjg3pa8IOHgvVzd5sBI4iDCINyexIjhyMc832bE4OIAyGTiNslQ4tTNTOD2zbjiHNJc45bOFOEY15jg9tJM4IDY9OXa0kjgaN5c5mrR+OBQ48DmmtFY4nzhEOpq0FzgtOZQ6dbSRN7w53ToxtMo2TTobO5qz5DXaOlE7rLLuNGI7ezuasdoz6TudO1Ww3zEzPLQ76a0CMGQ82Tv4qQ0sjDwAPFwQXoqtPPU1oYB0N4EAPTYwlM03sxI9NiyczTesGj02sKDNN38fPTYppM43qyI+Nn6mzjc3JUA2q6jPN4knRDZQqtM3KSlJNhms1jfMKlE2Ja3cN1osXTZJruU3dC1yNoGv9De6LpM2ZbAGOBowyjYTsRo49zAcN8axNzj6MYI3e7JVOCUzAjgvs3c4PjRKONqzkTj8NJ04PLSkONE1+Th7tKg4xTZYOaO0ljjWN7g5tLRwOHs4FjqptDM4DjltOoW0xTehObo6R7T+NjM6ADvQsxU2xTo6O9iyFTVVO207wLEPNOA7lDuDsBkyMjyvOxyuJjBnPNY7Lao3LJE8ADyfB3UCtDweNZ2AHzdxAHU1EpSWN9sRdDUOnJU31Rl0NY6glTeOHnU1C6SVN9UhdTVPppY3kSR3NYiomDeaJns1IaqbN4gogDX3q6A3+ymJNf+spzevK5c1Gq6xN9YsrTVLr8Q3/y3UNUew5TdcLw828rAKOH0wZzamsSw4dTHVNl2yUDiXMlw3E7N1OOkz+DfCs5U4szRTODG0qjiINbE4d7SzOHQ2GjmmtKk4hTeAOby0hDhVOOY5tbRJOO44RDqStO83hjmaOlS0KDcdOuY697NCNrI6JjsLsz41RztdO+WxLjTaO4c7nbBGMjM8pzthrkswajzSO2mqXSyXPAA8YxDOiLw8qjSZgD83YgCwNNGTSTcIEa80yZtHNwMZsDRfoEg3oh2wNMOjSDcDIbE0D6ZJN9sjszRZqEs3sSW3NOOpTzfTJ700o6tUNy8pxTTLrFw3sCrVNNutajc7LO40Aa+BN0gtGTUesKo3ii5cNcew5zcIMLY1ebEZOPMwLzYzskU4DjK+NuuybzhbM2M3n7OTOG00DTghtKw4QzVwOGq0uDgxNtc4obSvODY3Rzm+tJI4LzizOb20WDjMOBk6nLQJOGs5eDpftEs3CTrKOga0YzajOhI7KbNiNTk7TzsVslA00juAO72wdDIzPKI7eq5oMG88zzuoqoQsnjwAPAiJIwfFPJszj4CkNlIA4zNmk+Q2PBDjM1+b5DY4GOMzJKDlNr4c5DNao+U2OSDmM7yl5jafIuszHKjpNs8k8jOSqe02oib+Mzqr8zZpKAg0iaz8NrkpGTSLrQ43Sys2NKWuLTeYLGc01q9hN8EtrzSRsKo3Li8QNUKxATh4MIw1/LExOIoxITa4smA40TLNNnCziDgoNIo3DLSjOAE1LThXtLM48jWcOJO0sTj5Ng05urSYOAw4fznAtGQ4qTjsOaS0FThNOVI6Z7RkN/I5rDoPtHk2lDr5OjmzdjUzOz07KLJmNM47cjvosKAyNDyaO7quiDB0PMw7taqcLKY8ADy/EI6L0DxgMoaAVTZEAHgy5ZJsNvIOeDLemmw26xZ4MrefbDbIG3ky2qJtNu8eezJYpW42cyGAMqmncTbvI4cyMal1Nn4lkzK8qnw2WiepMjqsiDbOKM4yLK2fNi4qEDM3rsg24it7M12vCjcCLQs0UbBgN1oucjQCscU3BDDwNLuxFTgNMYo1e7JJOE8yOjY1s3M4yzMCN+WzlDjBNNo3P7SmOLc1YDh9tKc4xDbVOKi0kTjjN0w5ubRmOIo4wDmptB84LjktOnK0ezfZOYw6GbSPNoI64jpJs4o1KTssOzKydjTPO2g77bC6Mjk8lDvrrqIwejzHO0Kr0CyvPAA8FQ7Bidw8CDF7gL81NgAkMU6S3zWEDSQxR5rfNX8VJDEOn981LxolMUOi4DWEHScx4qThNVggKzEAp+U1WyIzMb6o6jVtJEAxJ6ryNfklVzG7qwI24yeCMb6sIDYlKc4xuq1XNqwqRTLWrqc2UiznMgmwCjeVLbkzt7B3Ny8vXzRxseg3mTD7NDOyKjjVMbE19LJZOFAzfDans3w4hTRbNyO0kDh+NSQ4YrSTOJI2oDiPtIM4uTcdOaS0XTh3OJM5n7QeOBg5Bzp6tJA3wDlxOii0rDZvOsw6Z7OkNR07HztGsow0zDtfO/iw1zI9PJE73a6wMIM8xTsQq9UsuzwAPOuSFw3rPNIvboA8NSkA1C+gkT01NAzUL5qZPTUwFNUvS54+NbcY1y+XoT41NhzcL1qkQDWqHuUvP6ZENeYg9C87qEk14yIIMH6pVDWzJCQw66prNU8mVzBErJc1MyitMDGt3jWTKSwxQq4+NmUr0TF1r6c24iyoMmewHjdrLrIzIrGYNzAwdDTjsQI4ZTEuNaiyNTjeMvo1YbNZOEs04DYCtHI4SDXVN0W0dzhhNmo4cbRqOJA37DiItEg4aDhpOYS0DzgOOeI5ZbSBN7c5VDortLo2YTq5OpqzxDUTOw47gbKiNM87UTslsfcyRDyFOw+vxTCPPME7CqvhLMs8ADyuGdWV/jyfLV+AhTQeAKIt3ZCINAwKoi3YmIg0CBKjLXGdiDTMFqUt1aCJNBcaqi2Go4s02ByzLWaljzQxH8MtUKeWNB8h5S3CqKc0ISMoLgaqyTTnJKEugasGNbkmYC+hrGA1mygwMKWtxzVKKtgwz646NkUsrzERsLU2vi21MsuwLzehL/AzjrGlNwExrjRTsgU4czKBNROzMDgWNGo2vbNMOBU1aDcjtFg4MjY2OFK0TThoN7g4aLQqOFk4PDlktOs3Bjm6OUW0Uze1OTA6CrSUNmc6mzpos681Gjv5OpCyqzTYO0k7cLErM0s8hDu4r+4wnDy/O/WrJy3dPAA8WIZUhxQ9XitOgGQzEwB4KwaQfzMDCHgrAph/MwAQeiuAnH8zhBR+K/yfgjMSGIcrOaKHM4oamit3pJEz7xzBKw+mqDMzHwss76fdMyshYCwWqSU0ZyPlLHCqcjRLJaktCqzXNI4nry4DrUg1WSn/LyauwjV8K9Iwca8+Nigt0jFwsLg2/i4LMzSxMzeoMDs0+rGeNxUyCDW5svI3yDP1NWuzHDjjNPk2/7MwOAQ2ATgytCk4QDeJOEu0DjhKOBQ5SbS7N/04mDkmtCw3tTkTOs+zcDZxOoM6GLOPNTA76jovspE09Ts/OxGxBjNdPIE7Xa/kMLA8vjs7rEwt9DwBPPyhwh0wPVAoPYC9MQsAWig4jssxrARaKDGWyjGqDFso9ZrMMUoRYCgrns8x0RRpKM+g1THnF38o6aLmMSgatii6pBUysxwnKUymdDIqH+spJKgLM3ghBitjqcQzJyRDLOyqSjQ6JkAtY6y8NJYogi57rTM1nioMML2usDWsLAMxEbAqNnIuMTLSsKU2WTCiM5yxJDfCMZk0XLJ6N20zgzUQs8o3sjSDNqmz9jfSNZA3DbT3NxI3WTgvtNw3NzjpODO0izfxOHI5FrQDN7M59jmrs1I2ezpwOuyyeTVKO9868LF6NBE8OTuysNsyfDxyO02uqTDTPLs7tqmlLBk9/zucIr6eWD0GJCqA9y8FAAEkQYztLyYCASQ9lO4vTggFJMKY8S/xDA0kOJz6L6IQJSSYngsw/xNrJM6gNzC9FgslzaKaMLYZFya7pCcx2BykJ3+m0zEPIN8oY6iNMp4iSSrRqVozOyURLJGrHDQBKEUt1ayVNPIpyy4Nrhc1SixSMGWvkzUALmsxbLAJNhUwyTIwsYc2cTEtNPKx8TYRMww1qbI/N340CzZMs343mjUiN9CznjfeNiQ4E7SUNyE4uDghtFY34ThMORG06zavOd05vrNLNoc6YzoYs3g1bjvQOiiycjQyPCw71bDOMqI8dTtSrqMw/jy+O/eocSxMPQA8sSYFo5I9GBwVgPwrAQAmHFmIDCyPACscVZAPLEUCOBzdlBYshQVwHFuYOCzeCTcdKpuyLDgO4B65nYstrBK9IHKgiS7xFrEiuKKxL9kasSTppHYwVB6WJvemLjGEIZAozaj7MY8kOipsqtQyLScxLC6svjNqKYYtS61SNN0rNi+Nrs00iy2hMOuvRTWWL9gxsLC3NRIxUzNvsSo2ojKJNC2yljZBNII13LLoNlk1lTZzsx83mTbEN+mzOTcBOIE4F7QnN8c4GTkdtNA2njm2OQK0TjaEOko6kLOTNYI7yzrNsqY0SjwyO56xOTPJPH87CLAOMTU9wjtLrFwtlT0BPA+Puw3uPWgAAoD4HwAAEgAegCkMAACcAEOBfxAGAFADZ4ZMFkkAIQqUjbAbxQHvEjKVTyYdCZUXcpnMKKQPbBs2nfYq5xRYHRagmSvxGL0gmaI4Le4cqCMApa4ufiCmJSmn/S+TIxUo8Ki9MAsm1imhqp8xpCgMLE+siDLXKpMte62bM+gsay/Erk40yy7NMBSwxTSWMB4y0bA8NQ8ywTORsbs11jPVNE+yMjb6NNo1+7KANjI2/zaUs7k2mzcZOAi0xzabOL44MrSvNoI5azlPtGw2ljocOki09TXCO7Y6F7QyNYA8PTtSsz40Ez2YOw6yTjKZPdY7fLAeMCM++TssrUIqoT4APAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AQAAAAAAADwMAAAAAAD/O00AAAAAAPo7PQEAAAAAzzsNAQAAAAC7O1oAAAAAALM7CwEAAAAAlTvVAQAAAABkO0oBAAAAAD87KwIAACEoADv9AQAAMi7DOoACAAApMXw6vgIAADozKjrVAgAApTTUOf0CAACtNXk5DQMAALY2GzkUAwAAvje8OBIDAABjOF44CAMAAOc4Ajj1AgAAazlSN9oCAADvOag2uAIAAHQ6CDaQAgAA+DpzNWYCAAB8O+k0OgIAAAA8ADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAIAAAAAAAA8DwAAAAAA/ztWAAAAAAD6O1EBAAAAAM07wwAAAAAAuztmAAAACACzOyMBAAAzDpQ7wwEAAJoeZTt4AQAASyY9Oy8CAABGKwI7OwIAAJsuwzqWAgAALDF6Os0CAAA6Myo6+gIAAKU01DkeAwAArTV5OTUDAAC2Nhw5PgMAAL43vTg6AwAAYzheOCsDAADnOAI4EQMAAGs5UjfvAgAA7zmoNscCAAB0Ogg2nAIAAPg6czVvAgAAfDvpNEECAAAAPAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwDAAAAAAAAPBcAAAAAAP87dgAAAAAA+DuAAQAAAADRO74AAAALALs7jgAAAEwPsTtpAQAAZR2SO8sBAACjJGc74wEAACwpOztRAgAApiwDO6YCAABaL8I64wIAAFQxeTofAwAAPTMqOlcDAAClNNQ5eQMAAK01eTmNAwAAtjYbOZMDAAC+N704iwMAAGM4Xzh4AwAA5zgDOFoDAABrOVM3NAMAAO85qjYIAwAAdDoLNtcCAAD4OnY1pAIAAHw77DRwAgAAADwAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAEAAAAAAAA8BwAAAAAAADwnAAAAAAD/O7EAAAAAAPU7oAEAAAAA1TvOAAAAJwu6O9oAAADnGq872AEAAGsikTvuAQAAaCdpO4ACAADOKjg7tgIAAHctAjsxAwAABjDBOoEDAACQMXk6yAMAAFUzKTr8AwAApjTTOSAEAACtNXg5MwQAALY2Gzk0BAAAvje9OCQEAABjOF84BAQAAOc4BDjcAwAAazlWN6wDAADvOa02dQMAAHQ6DjY7AwAA+Dp6Nf8CAAB8O/A0wgIAAAA8ADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwCAAAAAAAAPA4AAAAAAAA8RgAAAAAA/jsSAQAAAADzO9kBAACTA9g7+AAAAC8XvTtpAQAAIiCsO1gCAAAxJY87fgIAAPwoaTszAwAAHiw2O5ADAAAuLgE7CAQAAFgwvzppBAAAzzF3Or0EAAB8Myc69gQAAKw00jkbBQAArjV4OSoFAAC2Nhs5IgUAAL43vTgHBQAAYzhgONoEAADnOAU4oQQAAGs5WjdcBAAA7zmyNhYEAAB0OhM2zAMAAPg6fzWBAwAAfDv2NDYDAAAAPAA8AAAAAAAAADwAAAAAAAAAPAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAPAEAAAAAAAA8BgAAAAAAADwdAAAAAAD/O3wAAAAAAP47qQEAADsA7ju2AQAAgBHaO1IBAADOHMA7OwIAAPkiqDv6AgAALyeOO4EDAAAvKmg7LQQAAMUsNTvOBAAA1i7/OlgFAAClML46zAUAAA8ydTopBgAAqTMmOmsGAAC4NNE5iwYAALA1dzmPBgAAtjYbOXUGAAC+N744RQYAAGM4YTgFBgAA5zgHOLYFAABrOV83WgUAAO85uDb5BAAAdDoaNpcEAAD4OoY1NQQAAHw7/jTXAwAAADwAPAEAAAAAAAA8AQAAAAAAADwBAAAAAAAAPAEAAAAAAAA8AgAAAAAAADwFAAAAAAAAPA8AAAAAAAA8OwAAAAAA/zvZAAAAAAD9O3sCAADCCOw7zgEAAL0Y2zv5AQAAYSDDO2sDAAAFJaQ7zgMAAJUojDv+BAAAVStmO6YFAABiLTQ7hAYAAHMv+zoxBwAA7jC8OsgHAABOMnI6GAgAANozJDo4CAAAyDTPOUQIAAC3NXY5PwgAALY2GzknCAAAvje+OP4HAABjOGM4mgcAAOc4CTgrBwAAazllN60GAADvOb82LQYAAHQ6IjarBQAA+DqPNSsFAAB8Owc1sQQAAAA8ADwGAAAAAAAAPAYAAAAAAAA8BgAAAAAAADwHAAAAAAAAPAgAAAAAAAA8DwAAAAAAADwlAAAAAAAAPHUAAAAAAP87eAEAAK0A+ztkAwAA6RLrO1YCAADzHNw7GgMAAK0ixTv1BAAAniaiO3kFAACQKYg79QYAADgsZDsECAAA+C0zO4AIAAAEMPg69AgAADUxuTpLCQAAjTJwOogJAAAHNCE6pwkAANs0zTmoCQAAwTV1OZEJAAC5Nho5ZgkAAL43vzgpCQAAYzhlOOAIAADnOAw4jggAAGs5bDc4CAAA7znHNsAHAAB0Oiw2EAcAAPg6mjVmBgAAfDsSNcgFAAAAPAA8FwAAAAAAADwXAAAAAAAAPBcAAAAAAAA8GAAAAAAAADwdAAAAAAAAPCsAAAAAAAA8WAAAAAAA/zvoAAAAAAD/O4MCAABGCfk7kwQAAKoY6jtiAwAAHSDdOwAFAACaJMY7+wYAACIoojsZCAAAiSqEO+cIAADCLGA7rgkAAIkuMTtXCgAATTD2OuAKAAB6MbU6RwsAAMwybjqBCwAAITQeOpoLAADvNMs5jgsAAM41dDlcCwAAvzYbORQLAAC/N8A4uAoAAGM4ZzhLCgAA5zgPONUJAABrOXQ3WwkAAO850jbkCAAAdDo4NnEIAAD4Oqc1AwgAAHw7IDU3BwAAADwAPEkAAAAAAAA8SgAAAAAAADxKAAAAAAAAPE4AAAAAAAA8WAAAAAAAADx2AAAAAAAAPM4AAAAAAP87xQEAAI4A/jtDBAAAKxL2O8UFAAB7HOk7SAUAAAgi3TsECAAA8yXFO+gIAAD5KKQ7IQoAAIIrfzsSCwAASi1cOw8MAAAWLy07ewwAAJMw8zrMDAAAvjGwOggNAAAKM2o6Iw0AADw0HDokDQAABDXJOQ8NAADeNXM55gwAAMg2GzmpDAAAwTfCOGEMAABjOGo4EgwAAOc4EziDCwAAazl+N98KAADvOd42PQoAAHQ6RTaiCQAA+Dq2NRAJAAB8Oy81iQgAAAA8ADzSAAAAAAAAPNIAAAAAAAA81AAAAAAAADzbAAAAAAAAPPIAAAAAAAA8LwEAAAAAADzPAQAAAAD/O28DAAAyB/47IwcAANcX8ztfBwAAOR/oO0oIAAAXJNw7TwoAAGAnxTtPCwAA1SmlO4kMAAA9LHs7Ng0AANAtVzvZDQAAoS8pO1kOAADZMPA6vw4AAAEyrTr5DgAASDNmOgsPAABYNBk6/Q4AABs1xjnLDgAA7zVyOYEOAADTNhs5JA4AAMY3xDi7DQAAYzhtOEsNAADnOBg42AwAAGs5ijdmDAAA7znrNvILAAB0OlU2JQsAAPg6xjVlCgAAfDtBNbUJAAAAPAA8HgIAAAAAADwfAgAAAAAAPCICAAAAAAA8MQIAAAAAADxfAgAAAAAAPNMCAAAAAAA87wMAACwA/zuUBgAAVBD9O8wJAABwG/E7mgkAAD0h6DtBCwAAQyXaO9QMAABvKMQ7qg0AALUqpTuxDgAAuix5O6sPAABVLlE7OhAAABYwIzuKEAAAHjHrOr8QAABDMqk62BAAAIYzYDrVEAAAdDQVOrwQAAAzNcQ5kBAAAAI2cDlVEAAA4DYbOQ0QAADNN8U4gA8AAGQ4cDjhDgAA5zgdOEIOAABrOZc3pw0AAO85/DYUDQAAdDpnNosMAAD4Oto1DAwAAHw7VTUxCwAAADwAPAsFAAAAAAA8CwUAAAAAADwSBQAAAAAAPC8FAAAAAAA8hQUAAAAAADxXBgAAAAD/Ox4IAAApA/87NgoAAMQV+zuiDAAAAh7wO6AMAAAaI+g7FQ4AAIYm2DtjDwAANSnDO2sQAACaK6M7BREAADgteTuiEQAA2y5KOx8SAABaMB07eRIAAGMx5jqsEgAAhjKlOrkSAADFM1w6oRIAAJA0ETptEgAATDXCOSESAAAWNm85wREAAO42HDlYEQAA1jfIOOgQAABmOHU4dxAAAOc4IzgKEAAAazmnN0MPAADvOQ03fw4AAHQ6ezbKDQAA+DrwNSMNAAB8O2w1jQwAAAA8ADyZCQAAAAAAPJoJAAAAAAA8oAkAAAAAADy7CQAAAAAAPAcKAAAAAAA8vAoAAAEA/zsmDAAAlwz+O8ENAACtGfk7dQ8AAGYg7jvBDwAAliTmOwURAADfJ9Y7vREAAAMqwTvDEgAAQiyiO5wTAAC4LXg7KhQAAGIvRTtyFAAAoDAVO6AUAACoMd86shQAAMoyoDqqFAAAAzRYOosUAACtNAw6WRQAAGY1wDkbFAAAKzZvOaQTAAD/Nh05CBMAAOE3zDhqEgAAaTh6OM0RAADoOCo4NhEAAGs5uDepEAAA7zkiNyYQAAB0OpI2Xg8AAPg6CDaFDgAAfDuGNcMNAAAAPAA83Q0AAAAAADzdDQAAAAAAPOINAAAAAAA8+g0AAAAAADw7DgAAAAAAPNEOAADPAP87BxAAADET/js5EQAAuxz2O9cRAAAHIu07oxIAALol5DsKFAAApijUO5YUAADaKr07LRUAALosnzu5FQAAOi52OycWAADqL0E7chYAAOUwDDuXFgAA7THXOpgWAAAOM5k6cxYAACM0VDo1FgAAyzQIOuAVAACANbw5fRUAAEI2bzkPFQAAETcfOZ4UAADuN884LhQAAG04gDiFEwAA6TgyOLoSAABrOc03/BEAAO85OTdOEQAAdDqrNrAQAAD4OiM2IxAAAHw7ozVKDwAAADwAPNURAAAAAAA81hEAAAAAADzaEQAAAAAAPO0RAAAAAAA8IhIAAAAA/zuaEgAANwb/O40TAADOF/07nRQAABwf9DviFAAA4yPtO6cVAAD3JuE7exYAAGgp0Ts/FwAAuSu6O/kXAAA2LZs7TBgAAL4ucjuFGAAAOjA+O6YYAAAsMQQ7rBgAADQyzTqcGAAAUzOSOnMYAABENE46ORgAAOo0BjrpFwAAnDW6OU4XAABaNm45rRYAACU3IjkOFgAA/TfUOHIVAABxOIg43hQAAOs4PDhTFAAAbDnjN6sTAADvOVM3xxIAAHQ6yDb6EQAA+DpCNkERAAB8O8M1nxAAAAA8ADyOFQAAAAAAPI4VAAAAAAA8kRUAAAAAADygFQAAAAAAPMoVAAALAP87JhYAAOMO/zvbFgAA8hr8O+cXAAD9IPI7HhgAAPwk6zuxGAAAJyjeOygZAAA0Ks07sBkAAFAstjsZGgAAtS2WO2saAABFL247nxoAAIEwOjuuGgAAdDH+OpsaAAB8MsM6aBoAAJkziToaGgAAZjRIOrgZAAAKNQM6TBkAALk1uTnZGAAAdDZuOWYYAAA7NyU56BcAAAc42zgRFwAAdziQOEkWAADuOEc4kRUAAGw5/TfqFAAA7zlxN1QUAAB0Oug2mRMAAPg6ZTasEgAAfDvoNdsRAAAAPAA8FhkAAAAAADwWGQAAAAAAPBgZAAAAAAA8JBkAAAAAADxDGQAAKwH/O4cZAACTFP47CRoAAHsd+jumGgAAqyLxO/EaAAAkJuk7qRsAAN8o2zseHAAADCvIO2QcAADKLLA7nhwAADgukDvDHAAA0S9nO9IcAADJMDU7xhwAAL4x+TqjHAAAxjK5Om4cAADiM346KhwAAIk0QTq3GwAAKzX/ORIbAADYNbk5aBoAAI82cTnEGQAAUjcpOSYZAAAQOOI4lBgAAH44mjgNGAAA8jhTOCYXAABuOQ44SRYAAPA5kTeDFQAAdDoNN9cUAAD4Oow2PhQAAHw7ETZuEwAAADwAPH8cAAAAAAA8fxwAAAAAADyBHAAAAAAAPIocAAAAAAA8oRwAALUH/zvRHAAAmRj+OysdAAD/H/c7aR0AAEwk7zu3HQAAaifmOyIeAAClKdc7eR4AAPArwzvCHgAASC2pO/IeAADBLog7BB8AADEwXzvzHgAAFDEuO8YeAAAKMvQ6dx4AABIzszoWHgAAFjR0OqUdAACtNDk6Kx0AAE01+zmwHAAA9zW6OTccAACrNnU5hxsAAGo3LzmwGgAAGjjqOOoZAACFOKY4NhkAAPc4YjiUGAAAcDkeOAQYAADwObg3CxcAAHQ6NjcsFgAA+Dq4NmYVAAB8Oz82uhQAAAA8ADy3HwAAAAAAPLcfAAAAAAA8uh8AAAAAADzGHwAACwAAPOUfAADtD/87FCAAAOQb/TtOIAAAhSH0O2ggAABkJe07oiAAAGgo4jvUIAAAeirSOwMhAABxLL07ICEAAM4toTsoIQAAUC9/Ox0hAAB8MFY79iAAAGExJjvBIAAAWDLtOnggAABhM646JiAAAD00bDqYHwAA0zQwOuMeAABxNfc5Lx4AABk2ujmFHQAAyjZ6OeUcAACFNzg5UxwAACU49TieGwAAjji0OLAaAAD9OHM43BkAAHM5MjghGQAA8DniN34YAAB0OmU32hcAAPg66jbeFgAAfDtzNgMWAAAAPAA8cCIAAAAAADxwIgAAAAAAPHIiAAAAAAA8eiIAAP8A/zuPIgAAFxX/O7siAAAgHvw7/SIAAFMj8jsSIwAAoSbrO1ojAAAsKd47hSMAAGArzDujIwAA8iy1O6sjAABaLpc7kSMAAOYvdDtfIwAAyjBKOwYjAACyMRs7nSIAAKoy5TofIgAAszOqOpshAABlNGk6EiEAAPo0KzqPIAAAljXyOQ4gAAA8Nrs5MR8AAOo2gDlYHgAAojdDOZQdAAAyOAQ55BwAAJg4wzhIHAAABTmFOH8bAAB4OUg4jRoAAPI5Cji6GQAAdDqYNwIZAAD4OiI3YRgAAHw7rjapFwAAADwAPD0lAAAAAAA8PSUAAAAAADw+JQAAAAAAPEMlAACeBv87USUAABUZ/jttJQAAciD5O4klAAC4JPE7mCUAAAIo5juwJQAAAyrYO74lAAAsLMQ7viUAAHwtqzuoJQAA8C6LO3klAABCMGc7PCUAAB0xPTvoJAAABzIPO4wkAAAAM9w6JiQAAAQ0pTqCIwAAkDRpOrgiAAAjNSw6/CEAAL418DlKIQAAYTa7OaggAAAMN4c5GCAAAME3TzkrHwAAPzgVOUUeAACjONk4ex0AAA05nDjIHAAAfTlgOC4cAAD1OSY4TRsAAHQ61jdiGgAA+DphN5UZAAB8O/A24RgAAAA8ADwrKAAAAAAAPCsoAAAAAAA8KygAAAEAADwvKAAApA//OzcoAABhHP47RygAACci9TtKKAAA8SXuO1QoAADJKOI7VigAAPAq0TtRKAAAsiy6Oz0oAAAQLp87GygAAI8vfDvRJwAAlzBXO1QnAAB1MS07xCYAAGEyATssJgAAWzPROpAlAAAyNKA6+iQAAL00aTpqJAAATzUxOssjAADoNfg52iIAAIk2vzkBIgAAMjeOOUEhAADiN1w5mCAAAE44KDkCIAAAsDjxOP8eAAAXObg4HB4AAIQ5fjhVHQAA+DlFOKkcAAB1Og04FBwAAPg6qzcgGwAAfDs9N0IaAAAAPAA8fyoAAAAAADx/KgAAAAAAPH8qAACJAAA8gyoAAEUV/zuMKgAA4h78O5oqAAAeJPM7kSoAAFwn6zuUKgAAqSncO4IqAAD2K8g7YCoAAEYtrjsnKgAAsS6PO9spAAAeMGs7fCkAAPEwRDsNKQAA0jEcO5koAADBMvI6IygAALwzxzpeJwAAYjSbOocmAADtNGw6vyUAAH41OToKJQAAFTYFOmkkAAC0NtA5tiMAAFo3mzm5IgAABDhrOd4hAABeOD05HiEAAL44Czl3IAAAIjnYOMsfAACMOaI40R4AAP05azj1HQAAdjo0ODgdAAD4Ov03lRwAAHw7lTcFHAAAADwAPPcsAAAAAAA8+CwAAAAAADz4LAAAowMAPPksAACKGf47/SwAABUh+jv/LAAAXiXxO/MsAACAKOQ74ywAAKcq0zvJLAAAjSy7O58sAADoLZ07YywAAGEvezsaLAAAezBVO40rAABTMS472SoAADcyCTsmKgAAKDPiOnYpAAASNL060igAAJY0mDo8KAAAIDVwOmonAACwNUU6eSYAAEY2FzqkJQAA4zboOewkAACGN7Y5SSQAABg4hDl5IwAAcThUOYUiAADOOCg5sSEAAC85+jj6IAAAljnKOFogAAAEOpg4pB8AAHk6ZDiyHgAA+DowOOEdAAB8O/k3LR0AAAA8ADx3LwAAAAAAPHcvAAAAAAA8eC8AADMO/zt4LwAAAR3+O3kvAAAyI/U7Zy8AAOEm7DtSLwAAdSndOygvAADJK8Y75i4AADEtqjuPLgAAnC6GOx8uAAASMGI7oi0AAOIwOzsZLQAAvjEWO44sAACmMvU6CywAAJkz1DodKwAASzS1OjoqAADPNJg6bykAAFk1eDq+KAAA6DVVOiAoAAB8NjA6LycAABY3BjpAJgAAtjfbOXMlAAAuOK05wSQAAIU4fTkmJAAA4DhNOUIjAAA/OR85XSIAAKI59TiVIQAADDrIOOcgAAB+Opo4USAAAPk6azidHwAAfDs6OLseAAAAPAA8hjEAAAAAADyGMQAAHgAAPIYxAABYFf87hTEAAB4g/DuBMQAA8yTyO2wxAABbKOQ7TzEAAJUq0DsiMQAAjCy0O+AwAADsLZE7jjAAAGkvaTssMAAAfzBDO4wvAABVMR47uy4AADYy/DrwLQAAITPhOjctAAALNMo6kCwAAIo0sjrxKwAADzWcOucqAACXNYY6AioAACU2bDo6KQAAuDZNOowoAABQNy067CcAAO03CDroJgAASDjfOQkmAACdOLU5SyUAAPU4iDmjJAAAUTlZORIkAACxOSs5KyMAABc6/jhUIgAAhDrVOJohAAD6Oqs49iAAAHw7gDhmIAAAADwAPAc0AAAAAAA8BzQAAEEBADwGNAAAfBr+OwQ0AABoIvc79DMAALAm7DvPMwAAfCnYO48zAADvK7s7MTMAAFEtlzu3MgAAxy5sOyMyAAArMEM7iDEAAP0wHjvrMAAA2TH/OlUwAAC/MuY6lC8AAK0z0zqcLgAAUjTFOsItAADSNLg6Ai0AAFY1qjpZLAAA3zWaOo0rAABrNok6lCoAAPw2dDq7KQAAkjdaOgIpAAAWODw6YSgAAGU4HDqrJwAAuDj4ObwmAAANOdE58CUAAGY5qDk+JQAAwzl+OaQkAAAlOlE5HCQAAI06JTlNIwAA/jr5OH4iAAB8O884ySEAAAA8ADzKNQAAAAAAPMo1AACZC/87yTUAAJwe/TvDNQAA0iTxO6o1AAB9KN47gTUAAOkqvzs+NQAAzSyXO+M0AABCLmc7dTQAAM8vOjv9MwAAuDAVOxQzAACSMfk6NzIAAHUy5TpvMQAAYDPZOrwwAAApNNE6HjAAAKY0zToqLwAAJzXJOjwuAACrNcM6bi0AADM2uzq6LAAAvjawOiAsAABNN6E6NCsAAOA3jzpQKgAAOzh7Oo0pAACJOGI65CgAANk4RjpSKAAAKzknOqMnAACBOQY6xiYAANo54zkFJgAANzq+OV8lAACaOpg5zyQAAAU7cTlQJAAAfDtJOcAjAAAAPAA8HDgAAAAAADwcOAAAYBb/Oxo4AAAxIvQ7DjgAADMn4TvoNwAAESq9O4g3AABpLIo7+zYAAOUtUjtSNgAAeC8hO6A1AACPMP869jQAAGsx6zpbNAAATjLiOp8zAAA4M+E6qDIAABQ04zrOMQAAkDTmOg8xAAAONek6aDAAAJA16zqwLwAAFDbrOrguAACbNuk64y0AACU35DoqLQAAsTfcOoosAAAhONA6/isAAGo4wjoPKwAAtjixOkEqAAADOZ46jSkAAFI5iTr1KAAApDlyOnAoAAD4OVk6+icAAFE6PzowJwAArToiOn0mAAAROwQ63yUAAH875jlUJQAAADwAPMQ5AAAAAAA8xDkAAP0d+Du5OQAAwyXaO5I5AACLKZ47PjkAAEEsUjvFOAAA1i0TO0E4AAB/L/I6jjcAAJww5zqwNgAAfzHrOug1AABpMvQ6MzUAAFcz/zqRNAAAJTQKOwE0AAChNBQ7BTMAAB81GzsmMgAAnzUhO2IxAAAiNiU7uTAAAKY2JzsnMAAALDcnO1EvAAC0NyU7di4AAB84ITu5LQAAZTgcOxctAACsOBY7jCwAAPU4DjsTLAAAPzkEO1UrAACKOfk6nyoAANc57Tr+KQAAJjrfOnIpAAB4OtE69ygAAMw6wjqMKAAAJjuyOiwoAACIO6A6rCcAAAA8ADz3OwAAAADtOtY6AAAhKEA76DoAACEsXjudOgAAMi5pOyU6AAAhMG87mDkAACkxcjsHOQAAMjJzO3o4AAA6M3Q77zcAACE0dTsCNwAApTR2Oy02AAApNXY7cTUAAK01djvKNAAAMjZ2Ozc0AAC2Nnc7bjMAADo3dzuOMgAAvjd3O8wxAAAhOHc7JTEAAGM4dzuTMAAApTh3OxYwAADnOHc7VC8AACk5dzuZLgAAazl3O/gtAACtOXc7bS0AAO85djv1LAAAMjp2O40sAAB0OnY7MywAALY6djvKKwAA+Dp2O0IrAAA6O3Y7zCoAAHw7dTtkKgAAvjt1OwoqAAAAPA==';
+const V3 = () => new T.Vector3();
+const SL = {
+  rt: new T.WebGLRenderTarget(256, 256, { type: RT_TYPE, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false, stencilBuffer: false }),
+  u: { tSL: { value: null }, tLTC: { value: null }, slC: { value: V3() }, slX: { value: V3() }, slY: { value: V3() }, slN: { value: V3() }, slPow: { value: 0 },
+    ldC: { value: V3() }, ldX: { value: V3() }, ldY: { value: V3() }, ldOn: { value: 0 }, ldSoft: { value: 0.06 } }
+};
+SL.u.tSL.value = SL.rt.texture;
+if (isGL2) {
+  const bin = atob(LTC_TABLE), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const t = new T.DataTexture(new Uint16Array(u8.buffer), 32, 64, T.RGBAFormat, T.HalfFloatType);
+  t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; SL.u.tLTC.value = t;
+}
+const SL_DECL = `
+uniform sampler2D tSL, tLTC; uniform vec3 slC, slX, slY, slN, ldC, ldX, ldY; uniform float slPow, ldOn, ldSoft;
+vec3 slWP; float slSide;
+vec3 slWorld(vec3 v) { return (vec4(v, 0.0) * viewMatrix).xyz; }
+// how much of a directional light gets past the lid
+float lidShade(vec3 dirV) {
+  if (ldOn < 0.5 || slSide < 0.002) return 1.0;
+  vec3 d = slWorld(dirV); float dn = -dot(d, slN); if (dn < 1e-4) return 1.0;
+  float t = slSide / dn; vec3 h = slWP + d * t - ldC; float lx = length(ldX), ly = length(ldY);
+  vec2 q = abs(vec2(dot(h, ldX) / (lx * lx), dot(h, ldY) / (ly * ly))), s = 0.006 + t * ldSoft / vec2(lx, ly);
+  vec2 k = 1.0 - smoothstep(1.0 - s, 1.0 + s, q); return 1.0 - k.x * k.y;
+}
+`;
+const SL_FUNC = `
+// The screen seen through one reflection lobe: colour times coverage, and the coverage itself.
+// p0..p3 are its corners in the lobe's space, where the surface normal is +z.
+vec4 slLobe(vec3 p0, vec3 p1, vec3 p2, vec3 p3) {
+  vec3 a = normalize(p0), b = normalize(p1), c = normalize(p2), d = normalize(p3);
+  vec3 F = LTC_EdgeVectorFormFactor(a, b) + LTC_EdgeVectorFormFactor(b, c) + LTC_EdgeVectorFormFactor(c, d) + LTC_EdgeVectorFormFactor(d, a);
+  float l = length(F), f = max((l * l + F.z) / (l + 1.0), 0.0); if (f < 1e-5) return vec4(0.0);
+  vec3 ex = p1 - p0, ey = p3 - p0, n = cross(ex, ey); float A = length(n); n /= A; vec3 g = F / l;
+  float dp = dot(p0, n), dn = dot(g, n); if (abs(dn) < 1e-3) dn = dn < 0.0 ? -1e-3 : 1e-3;
+  vec3 h = g * (dp / dn) - p0;
+  float xx = dot(ex, ex), xy = dot(ex, ey), yy = dot(ey, ey), hx = dot(h, ex), hy = dot(h, ey), D = xx * yy - xy * xy;
+  vec2 uv = clamp(vec2(yy * hx - xy * hy, xx * hy - xy * hx) / D, 0.0, 1.0);
+  float lod = clamp(0.5 * log2(PI * dp * dp * 65536.0 / A) - 0.6, 0.0, 7.0), o = exp2(lod) / 512.0;
+  vec3 col = texture2DLodEXT(tSL, uv + vec2(-o, -o), lod).rgb + texture2DLodEXT(tSL, uv + vec2(o, -o), lod).rgb + texture2DLodEXT(tSL, uv + vec2(-o, o), lod).rgb + texture2DLodEXT(tSL, uv + vec2(o, o), lod).rgb;
+  return vec4(col * 0.25 * f, f);
+}
+`;
+const SL_MAIN = `
+if (ldOn > 0.5 && slSide > 0.002) {
+  vec3 N = slWorld(geometry.normal), V = slWorld(geometry.viewDir), T0 = V - N * dot(V, N), T1 = dot(T0, T0) > 1e-7 ? normalize(T0) : normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), T2 = -cross(N, T1);
+  mat3 W = transposeMat3(mat3(T1, T2, N));
+  vec3 p0 = W * (slC - slX - slY - slWP), p1 = W * (slC + slX - slY - slWP), p2 = W * (slC + slX + slY - slWP), p3 = W * (slC - slX + slY - slWP);
+  vec4 dif = slLobe(p0, p1, p2, p3);
+  vec2 lu = vec2(clamp(material.roughness, 0.04, 1.0), sqrt(1.0 - clamp(dot(N, V), 0.0, 1.0))) * (31.0 / 32.0) + 0.5 / 32.0; lu.y *= 0.5;
+  vec4 la = texture2D(tLTC, lu), lb = texture2D(tLTC, lu + vec2(0.0, 0.5));
+  mat3 Mi = mat3(vec3(la.x, 0.0, la.y), vec3(0.0, 1.0, 0.0), vec3(la.z, 0.0, la.w));
+  vec4 spc = slLobe(Mi * p0, Mi * p1, Mi * p2, Mi * p3);
+  vec3 fr = material.specularColor * lb.x + (vec3(1.0) - material.specularColor) * lb.y;
+  float bd = 1.0 - min(1.0, dif.w * 1.1), bs = 1.0 - min(1.0, spc.w * 1.06);
+  reflectedLight.indirectDiffuse *= bd; reflectedLight.indirectSpecular *= bs;
+  #ifdef USE_CLEARCOAT
+    clearcoatSpecular *= bs;
+  #endif
+  reflectedLight.directDiffuse += dif.rgb * material.diffuseColor * slPow; reflectedLight.directSpecular += (spc.rgb * fr + dif.rgb * material.specularColor * metalnessFactor * 0.4) * slPow;
+}
+`;
+// Multisampling shades an edge pixel once, at its middle, even where the part only touches a corner of it. There the
+// surface direction is a guess from beyond the part, which draws dark dots along thin rounded edges. Reading it from
+// inside the covered corner instead ("centroid") keeps those edges clean.
+function cleanEdges(m) {
+  if (!isGL2) return;
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey, fix = (src, chunk, names) => { let c = T.ShaderChunk[chunk]; names.forEach((v) => { c = c.replace(v, 'centroid ' + v); }); return src.replace(`#include <${chunk}>`, c); };
+  m.customProgramCacheKey = () => 'ce-' + key.call(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.vertexShader = fix(sh.vertexShader, 'normal_pars_vertex', ['varying vec3 vNormal;']).replace('varying vec3 vViewPosition;', 'centroid varying vec3 vViewPosition;');
+    sh.fragmentShader = fix(sh.fragmentShader, 'normal_pars_fragment', ['varying vec3 vNormal;']).replace('varying vec3 vViewPosition;', 'centroid varying vec3 vViewPosition;');
+  };
+}
+const DIR_INFO = 'getDirectionalLightInfo( directionalLight, geometry, directLight );';
+function addScreenLight(m) {
+  if (!isGL2) return;
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.customProgramCacheKey = () => 'sl-' + key.call(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r); Object.assign(sh.uniforms, SL.u);
+    let f = need(sh.fragmentShader, '#include <common>', '#include <common>\n' + SL_DECL);
+    f = need(f, '#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + SL_FUNC);
+    f = need(f, '#include <lights_fragment_begin>', 'slWP = cameraPosition + slWorld(-vViewPosition); slSide = dot(slWP - slC, slN);\n' +
+      need(T.ShaderChunk.lights_fragment_begin, DIR_INFO, DIR_INFO + ' directLight.color *= lidShade(directLight.direction);'));
+    sh.fragmentShader = need(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SL_MAIN);
+  };
+}
+// a laptop's display wakes as the lid leaves the base
+const lidWake = () => (inst && inst.lid ? (() => { const x = clamp((state.device.lid - 0.5) / 7, 0, 1); return x * x * (3 - 2 * x); })() : 1);
+
+// Light the screen throws on the table: summed over the picture for a small map of the floor round the device,
+// with the base of a laptop standing in the way.
+const FL = { rt: new T.WebGLRenderTarget(192, 192, { type: RT_TYPE, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, stencilBuffer: false }), u: { tFL: { value: null }, flBox: { value: new T.Vector3(0, 0, 1) }, flOn: { value: 0 } } };
+FL.u.tFL.value = FL.rt.texture;
+const floorGlowMat = passMat(`
+uniform sampler2D tSL; uniform vec3 slC, slX, slY, slN, flBox, bx; uniform float slPow, fy; uniform mat4 wToB; varying vec2 vUv;
+void main() {
+  vec3 P = vec3(flBox.x + (vUv.x * 2.0 - 1.0) * flBox.z, fy, flBox.y + (vUv.y * 2.0 - 1.0) * flBox.z), a = (wToB * vec4(P, 1.0)).xyz, s = vec3(0.0);
+  const int NX = 12, NY = 9; float cell = 4.0 * length(slX) * length(slY) / float(NX * NY);
+  for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) {
+    vec2 g = (vec2(float(i), float(j)) + 0.5) / vec2(float(NX), float(NY));
+    vec3 Q = slC + slX * (g.x * 2.0 - 1.0) + slY * (g.y * 2.0 - 1.0), L = Q - P; float r2 = max(dot(L, L), cell);
+    float w = max(L.y, 0.0) * max(-dot(slN, L), 0.0) / (r2 * r2 * 3.14159265) * cell; if (w <= 0.0) continue;
+    if (bx.y > 0.0) {
+      vec3 d = (wToB * vec4(Q, 1.0)).xyz - a; vec2 iv = 1.0 / vec2(abs(d.x) < 1e-3 ? 1e-3 : d.x, abs(d.z) < 1e-3 ? 1e-3 : d.z);
+      vec2 t1 = (-bx.xz - a.xz) * iv, t2 = (bx.xz - a.xz) * iv, lo = min(t1, t2), hi = max(t1, t2); float tn = max(lo.x, lo.y), tf = min(hi.x, hi.y);
+      if (tn < tf && tf > 0.0 && tn < 1.0) { tn = max(tn, 0.0); float so = 0.6 + 15.0 * tn; w *= smoothstep(-so, so, a.y + d.y * tn - bx.y); }
+    }
+    s += texture2DLodEXT(tSL, g, 4.6).rgb * w;
+  }
+  gl_FragColor = vec4(s * slPow, 1.0);
+}`, Object.assign({ bx: { value: V3() }, fy: { value: 0 }, wToB: { value: new T.Matrix4() } }, SL.u, FL.u));
+
+Object.assign(floorMat.uniforms, FL.u);
+function screenLight() {
+  const U = SL.u, d = state.device, D = DEVICES[inst.type], glow = floor.visible, flatNow = !inst.fold || d.fold > 176;
+  const pow = isGL2 && !D.photo && flatNow ? state.light.screen * lidWake() : 0, lid = inst.lidRect;
+  U.slPow.value = pow; U.ldOn.value = lid ? 1 : 0; FL.u.flOn.value = pow > 0 && glow ? 1 : 0;
+  if (!isGL2 || (!lid && !(pow > 0 && glow))) return;
+  const m = inst.screen.matrixWorld, X = U.slX.value.setFromMatrixColumn(m, 0).multiplyScalar(inst.sw / 2), Y = U.slY.value.setFromMatrixColumn(m, 1).multiplyScalar(inst.sh / 2);
+  U.slC.value.setFromMatrixPosition(m); U.slN.value.setFromMatrixColumn(m, 2).normalize();
+  if (inst.uvLand) { const t = X.clone(); X.copy(Y); Y.copy(t).negate(); }   // u runs up the side, v runs to the left
+  if (lid) {
+    const L = inst.lid.matrixWorld, [hw, hh, cy] = lid;
+    U.ldC.value.set(0, cy, 0).applyMatrix4(L); U.ldX.value.setFromMatrixColumn(L, 0).multiplyScalar(hw); U.ldY.value.setFromMatrixColumn(L, 1).multiplyScalar(hh);
+    U.ldSoft.value = 0.03 + state.light.soft * 0.0035;
+  }
+  if (pow <= 0) return;
+  pass(inst.mats.screen, SL.rt);
+  if (!glow) return;
+  const s = box3.getSize(new T.Vector3()), G = floorGlowMat.uniforms;
+  FL.u.flBox.value.set(center.x, center.z, Math.max(s.x, s.z) * 0.5 + 2.4);
+  G.fy.value = floor.position.y; G.wToB.value.copy(inst.model.matrixWorld).invert();
+  if (inst.baseBox) G.bx.value.fromArray(inst.baseBox); else G.bx.value.set(0, 0, 0);
+  pass(floorGlowMat, FL.rt);
+}
+
+/* Surfaces. Instead of a shadow on the backdrop, the device can stand on a real table: polished marble, dark
+   stone, or a gloss sheet in the backdrop's own colour. The table is lit by the same lights and room as the
+   device, takes its shadow and the light of its screen, mirrors it (softer the further it is from the table, as
+   polished stone does), mirrors the backdrop, and fades into the backdrop towards the horizon. */
+const SURFACES = { none: { label: 'None' }, shadow: { label: 'Shadow' }, marble: { label: 'Marble', rough: 0.2, gain: 1, tone: 0.98 }, stone: { label: 'Stone', rough: 0.46, gain: 1, tone: 0.42 }, gloss: { label: 'Gloss', rough: 0.07, gain: 1.25, tone: 0.96 } };
+// how much light a level table gets from a lighting preset, so white marble sits just under white in every one of them
+function tableLight(P) { const sky = luminance(P.sky) ** 2.2; return P.panels.reduce((s, [, e, w, h, k]) => s + k * Math.max(Math.sin(e * deg), 0) * w * h / 100 / Math.PI, sky) + P.key.int * Math.sin(P.key.el * deg); }
+const surfaceOn = () => isGL2 && !!SURFACES[state.surface.type] && SURFACES[state.surface.type].rough !== undefined && !(inst && DEVICES[inst.type].photo);
+const mipRT = (w, h, o = {}) => new T.WebGLRenderTarget(w, h, Object.assign({ type: RT_TYPE, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, stencilBuffer: false }, o));
+RT.raw = new T.WebGLRenderTarget(4, 4, { type: RT_TYPE, stencilBuffer: true, samples: isGL2 ? 4 : 0 }); RT.refl = mipRT(4, 4, { depthBuffer: false }); RT.hgt = mipRT(4, 4, { type: T.UnsignedByteType }); RT.bg = mipRT(256, 144, { depthBuffer: false });
+const bgMat = passMat('uniform sampler2D tBgImg; uniform vec2 res; uniform float aspect;\n' + BG_GLSL + '\nvarying vec2 vUv; void main(){ gl_FragColor = bgMode == 4 ? vec4(0.0) : vec4(pow(max(bgColor(vUv), 0.0), vec3(2.2)), 1.0); }',
+  Object.fromEntries(['tBgImg', 'res', 'aspect', 'bgMode', 'bg1', 'bg2', 'bgAngle', 'bgBlur', 'bgAspect', 'bgDim'].map((k) => [k, finalMat.uniforms[k]])));
+// the stones are painted once by the graphics card, as tiles that repeat without a seam
+const stoneMat = passMat(`
+uniform int kind; varying vec2 vUv;
+vec2 hsh(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0; }
+float gn(vec2 p, float per) { vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec2 a = mod(i, per), b = mod(i + 1.0, per);
+  return mix(mix(dot(hsh(a), f), dot(hsh(vec2(b.x, a.y)), f - vec2(1.0, 0.0)), u.x), mix(dot(hsh(vec2(a.x, b.y)), f - vec2(0.0, 1.0)), dot(hsh(b), f - 1.0), u.x), u.y); }
+float fbm(vec2 p, float per) { float s = 0.0, a = 0.6; for (int i = 0; i < 6; i++) { s += a * gn(p, per); p = p * 2.0 + 17.0; per *= 2.0; a *= 0.52; } return s; }
+float vein(float v, float w) { return 1.0 - smoothstep(0.0, w, abs(v)); }
+void main() {
+  vec2 p = vUv * 3.0; vec3 c; float r;
+  if (kind == 0) {
+    vec2 w = vec2(fbm(p + 3.0, 3.0), fbm(p + 8.0, 3.0)), q = p + w * 1.15; vec2 d = vec2(q.x + 2.0 * q.y, q.y * 1.0 - 2.0 * q.x);
+    float cloud = fbm(q + 5.0, 3.0), m1 = smoothstep(-0.05, 0.4, fbm(p + 11.0, 3.0)), m2 = smoothstep(0.0, 0.45, fbm(p * 2.0 + 4.0, 6.0));
+    float a = vein(fbm(q + 13.0, 3.0) + 0.02, 0.055) * m1, b = vein(fbm(d * 1.0 + 7.0, 3.0), 0.03) * m2 * 0.7, e = vein(fbm(q * 3.0 + 2.0, 9.0), 0.022) * m2 * m1 * 0.8;
+    float soft = vein(fbm(q + 13.0, 3.0) + 0.02, 0.32) * m1;
+    c = mix(vec3(0.945, 0.944, 0.94), vec3(0.86, 0.865, 0.875), smoothstep(-0.1, 0.6, cloud));
+    c = mix(c, vec3(0.79, 0.80, 0.82), soft * 0.42); c = mix(c, vec3(0.50, 0.515, 0.54), clamp(a * 0.72 + b * 0.5 + e * 0.4, 0.0, 0.85));
+    r = 0.5 + 0.5 * clamp(a + b, 0.0, 1.0);
+  } else {
+    vec2 w = vec2(fbm(p * 2.0 + 3.0, 6.0), fbm(p * 2.0 + 8.0, 6.0)), q = p * 2.0 + w * 0.8;
+    float big = fbm(q, 6.0), mid = fbm(q * 4.0 + 5.0, 24.0), fine = gn(p * 90.0, 270.0) * 0.6 + gn(p * 170.0, 510.0) * 0.5, chip = smoothstep(0.42, 0.6, gn(p * 40.0, 120.0) + mid * 0.5);
+    float v = 0.27 + big * 0.045 + mid * 0.05 + fine * 0.05 + chip * 0.06;
+    // cut into slabs laid in a running bond, each a slightly different tone, with a fine dark joint and a worn edge
+    vec2 g = vUv * vec2(2.0, 3.0); g.x += mod(floor(g.y), 2.0) * 0.5; vec2 id = floor(vec2(mod(g.x, 2.0), g.y)), f = fract(g), e = min(f, 1.0 - f) * vec2(260.0, 173.0);
+    float j = min(e.x, e.y); v += (hsh(id + 3.0).x) * 0.022; v *= mix(0.25, 1.0, smoothstep(0.5, 0.95, j)); v += 0.05 * (1.0 - smoothstep(0.0, 1.6, abs(j - 1.7)));
+    c = vec3(v) * vec3(0.97, 0.985, 1.03); r = clamp(0.5 + mid * 0.8 - chip * 0.3, 0.0, 1.0);
+  }
+  gl_FragColor = vec4(c, r);
+}`, { kind: { value: 0 } });
+// one stray glint of the main light can be a thousand times brighter than anything round it; blurred, it would smear
+// into a white patch on the table, so the mirrored picture is capped before it is softened
+const capMat = passMat('uniform sampler2D tA; varying vec2 vUv; void main(){ vec4 c = texture2D(tA, vUv); bool ok = c.r + c.g + c.b < 1e6 && c.a == c.a; gl_FragColor = ok ? vec4(clamp(c.rgb, 0.0, 9.0), c.a) : vec4(0.0, 0.0, 0.0, 1.0); }', { tA: { value: null } });
+const stoneTex = {};
+function stone(k) {
+  if (stoneTex[k]) return stoneTex[k].texture;
+  const n = Math.min(2048, MAX_TEX), rt = mipRT(n, n, { type: T.UnsignedByteType, depthBuffer: false, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: MAX_ANISO });
+  stoneMat.uniforms.kind.value = k === 'marble' ? 0 : 1; pass(stoneMat, rt); stoneTex[k] = rt; return rt.texture;
+}
+const SU = {
+  tSurf: { value: blankTex }, uTile: { value: 1 }, uFlat: { value: 0 }, uRough: { value: 0.2 }, uGain: { value: 1 }, uDif: { value: 1 }, uGlow: { value: 1 }, uRefl: { value: 1 }, uFade: { value: new T.Vector2(4, 10) }, uCtr: { value: new T.Vector2() }, uShade: { value: 1 },
+  uTurn: TURN, tRefl: { value: RT.refl.texture }, tHgt: { value: RT.hgt.texture }, tBG: { value: RT.bg.texture }, uRes: { value: new T.Vector2() }, uVP: { value: new T.Matrix4() }, uPS: { value: 1 }, uHR: { value: 1 },
+  tSharp: { value: shKey.sharp.texture }, tSoft: { value: shKey.soft.texture }, tCon: { value: shCon.sharp.texture }, tWide: { value: shCon.soft.texture }, keyMat: { value: shKey.mat }, conMat: { value: shCon.mat }
+};
+const surfMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0, transparent: true });
+surfMat.customProgramCacheKey = () => 'diora-surface';
+surfMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, SU, FL.u);
+  sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vFW;'), '#include <begin_vertex>', '#include <begin_vertex>\nvFW = (modelMatrix * vec4(position, 1.0)).xyz;');
+  let f = need(sh.fragmentShader, '#include <common>', `#include <common>
+    varying vec3 vFW; uniform sampler2D tSurf, tRefl, tHgt, tBG, tSharp, tSoft, tCon, tWide, tFL; uniform mat4 keyMat, conMat, uVP; uniform vec3 flBox; uniform vec2 uFade, uCtr, uRes;
+    uniform float uTurn, uTile, uFlat, uRough, uGain, uDif, uGlow, uRefl, uShade, uPS, uHR, flOn;
+    float sfIn(vec2 uv) { vec2 d = abs(uv - 0.5); return 1.0 - smoothstep(0.43, 0.5, max(d.x, d.y)); }
+    float sfKey() { vec2 u = (keyMat * vec4(vFW, 1.0)).xy * 0.5 + 0.5, s = texture2D(tSharp, u).rg, o = texture2D(tSoft, u).rg;
+      float h = o.r > 0.003 ? o.g / o.r : 1.0, k = smoothstep(0.0, 0.42, h); return mix(s.r, o.r, k) * mix(1.0, 0.72, k) * sfIn(u); }
+    float sfRoom() { vec2 u = (conMat * vec4(vFW, 1.0)).xy * 0.5 + 0.5, c = texture2D(tCon, u).rg, w = texture2D(tWide, u).rg; float e = sfIn(u);
+      float near = c.r * (1.0 - smoothstep(0.0, 0.09, c.r > 0.003 ? c.g / c.r : 1.0)), wide = w.r * (1.0 - smoothstep(0.02, 0.7, w.r > 0.003 ? w.g / w.r : 1.0));
+      return (1.0 - 0.8 * near * e) * (1.0 - 0.62 * wide * e); }
+    vec3 sfMirror(vec3 env, float rough) {
+      vec2 uv = gl_FragCoord.xy / uRes, m = vec2(1.0 - uv.x, uv.y); vec3 V = normalize(cameraPosition - vFW);
+      vec4 c = uVP * vec4(-V.x, V.y, -V.z, 0.0); vec2 b = clamp(c.xy / max(c.w, 1e-3) * 0.5 + 0.5, 0.0, 1.0);
+      vec4 bg = texture2DLodEXT(tBG, mix(vec2(0.5, 0.9), b, smoothstep(0.0, 0.25, c.w)), 1.5 + rough * 7.0); vec3 room = mix(env, bg.rgb, bg.a * 0.72);
+      vec2 hh = texture2DLodEXT(tHgt, m, 1.5).rg; float h = hh.r > 0.004 ? hh.g / hh.r * uHR : 0.0;
+      float far = h / max(V.y, 0.12), rad = rough * rough * far * 0.95 * uPS / max(length(cameraPosition - vFW) + far, 0.1) / uRes.y, px = rad * uRes.y * 0.5, lod = clamp(log2(max(px / 1.6, 1.0)), 0.0, 6.0);
+      vec4 s = vec4(0.0); for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + 0.5) / 14.0) * rad, a = float(i) * 2.39996323 + uTurn * 6.2831853; s += texture2DLodEXT(tRefl, m + vec2(cos(a) * uRes.y / uRes.x, sin(a)) * r, lod); } s /= 14.0; s.rgb *= mix(0.42, 1.0, smoothstep(0.0, 7.0 * uTile / 520.0, h));
+      return room * (1.0 - clamp(s.a, 0.0, 1.0)) + s.rgb;
+    }`);
+  f = need(f, '#include <map_fragment>', `vec4 sfT = texture2D(tSurf, vFW.xz / uTile); if (uFlat < 0.5) diffuseColor.rgb = pow(sfT.rgb, vec3(2.2)); else sfT.a = 0.5;
+    diffuseColor.a = 1.0 - smoothstep(uFade.x, uFade.y, length(vFW.xz - uCtr)); if (diffuseColor.a < 0.002) discard;`);
+  f = need(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(uRough * (0.8 + 0.4 * sfT.a), 0.03, 1.0);');
+  f = need(f, '#include <lights_fragment_begin>', 'float sfK = 1.0 - uShade * sfKey(), sfA = mix(1.0, sfRoom(), uShade);\n' + need(T.ShaderChunk.lights_fragment_begin, DIR_INFO, DIR_INFO + ' if (UNROLLED_LOOP_INDEX == 0) directLight.color *= sfK; else directLight.color *= sfA;'));
+  f = need(f, '#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance = sfMirror(getIBLRadiance(geometry.viewDir, geometry.normal, max(material.roughness, 0.36)), material.roughness);');
+  f = need(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
+    { vec3 tn = texture2DLodEXT(tBG, vec2(0.5), 9.0).rgb; float tl = max(dot(tn, vec3(0.2126, 0.7152, 0.0722)), 0.02); reflectedLight.indirectDiffuse *= sfA * mix(vec3(1.0), clamp(tn / tl, 0.5, 1.6), 0.45);
+      reflectedLight.directDiffuse *= uDif; reflectedLight.indirectDiffuse *= uDif; reflectedLight.directSpecular *= uDif; reflectedLight.indirectSpecular *= uGain * uRefl;
+      if (flOn > 0.5) { vec2 q = (vFW.xz - flBox.xy) / flBox.z, e = 1.0 - smoothstep(0.6, 1.0, abs(q)); reflectedLight.directDiffuse += texture2D(tFL, q * 0.5 + 0.5).rgb * e.x * e.y * diffuseColor.rgb * uGlow; } }`);
+  sh.fragmentShader = f;
+};
+const mirCam = new T.PerspectiveCamera(); mirCam.matrixAutoUpdate = false;
+const mirM = new T.Matrix4(), mirX = new T.Matrix4().makeScale(-1, 1, 1);
+// The device seen in the table: the camera is mirrored in the table's plane and the picture flipped back, so every
+// face still winds the right way round. A second small picture records how high above the table each mirrored point is.
+function mirrorPass(w, h) {
+  const y = floor.position.y, rw = Math.max(1, w >> 1), rh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
+  if (RT.refl.width !== rw || RT.refl.height !== rh) { RT.refl.setSize(rw, rh); RT.raw.setSize(rw, rh); }
+  if (RT.hgt.width !== qw || RT.hgt.height !== qh) RT.hgt.setSize(qw, qh);
+  camera.updateMatrixWorld(); mirM.set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1);
+  mirCam.matrix.multiplyMatrices(mirM, camera.matrixWorld); mirCam.near = camera.near; mirCam.far = camera.far;
+  mirCam.projectionMatrix.copy(camera.projectionMatrix).premultiply(mirX); mirCam.projectionMatrixInverse.copy(mirCam.projectionMatrix).invert(); mirCam.updateMatrixWorld(true);
+  floor.visible = false;
+  renderer.setRenderTarget(RT.raw); renderer.clear(); renderer.render(scene, mirCam); capMat.uniforms.tA.value = RT.raw.texture; pass(capMat, RT.refl);
+  const hr = Math.max(box3.getSize(new T.Vector3()).y, 0.05); occMat.uniforms.floorY.value = y; occMat.uniforms.hRange.value = hr; scene.overrideMaterial = occMat;
+  renderer.setRenderTarget(RT.hgt); renderer.clear(); renderer.render(scene, mirCam); scene.overrideMaterial = null; floor.visible = true;
+  pass(bgMat, RT.bg);
+  SU.uHR.value = hr; SU.uRes.value.set(w, h); SU.uPS.value = h * 0.5 * camera.projectionMatrix.elements[5]; SU.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+}
+function updateSurface() {
+  const S = SURFACES[state.surface.type], on = surfaceOn(); floor.material = on ? surfMat : floorMat; if (!on) return;
+  const k = state.surface.type, half = DIST_K / Math.max(state.camera.zoom, 0.05) * Math.max(aspectNow, 1), mm = 2.5 / Math.max(...inst.sizeMM);
+  if (k === 'gloss') { SU.uFlat.value = 1; surfMat.color.copy(glossTone()); } else { SU.uFlat.value = 0; surfMat.color.set(0xffffff); SU.tSurf.value = stone(k); }
+  SU.uTile.value = 520 * mm; SU.uRough.value = S.rough; SU.uGain.value = S.gain; SU.uGlow.value = k === 'stone' ? 2.1 : 1; SU.uDif.value = S.tone / tableLight(LIGHTS[state.light.preset] || LIGHTS.studio); SU.uRefl.value = state.surface.reflect;
+  SU.uCtr.value.set(center.x, center.z); const r0 = Math.max(3.2, half * 1.25); SU.uFade.value.set(r0, r0 * 2.7);
+  SU.uShade.value = 1 - Math.pow(1 - clamp(state.light.shadow, 0, 1), 3); surfMat.envMapIntensity = state.light.env;
+}
+// the gloss sheet borrows the backdrop's colour near the bottom of the frame
+const toneCache = new Map();
+function glossTone() {
+  const b = state.bg, c = new T.Color(); let hex = b.c1;
+  if (b.mode === 'linear') hex = Math.cos(b.angle * deg) > 0 ? b.c1 : b.c2; else if (b.mode === 'radial') hex = b.c2;
+  else if (b.mode === 'transparent') hex = '#f2f2f3';
+  else if (b.mode === 'preset' || b.mode === 'image') {
+    const key = b.mode === 'preset' ? 'p' + b.preset : 'g' + b.gallery; if (toneCache.has(key)) return c.copy(toneCache.get(key));
+    const src = b.mode === 'preset' ? generatedBg('preset', b.preset) : b.gallery === 'upload' ? curMedia('bg') : generatedBg('gallery', b.gallery), im = src && src.tex && src.tex.image;
+    if (!im || !im.width) return c.set('#808080');
+    const cv = document.createElement('canvas'); cv.width = 8; cv.height = 8; const x = cv.getContext('2d'); x.drawImage(im, 0, im.height * 0.55, im.width, im.height * 0.45, 0, 0, 8, 8);
+    const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, l = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; l += d[i + 2]; }
+    const n = d.length / 4 * 255; c.setRGB(r / n, g / n, l / n).convertSRGBToLinear(); if (b.gallery !== 'upload') toneCache.set(key, c.clone()); return c;
+  }
+  return c.set(hex).convertSRGBToLinear();
 }
 const insts = {}; let inst = null;
 let cardOpts = { aspect: 1.6, radius: 0.06, border: 0.025 };
 function getInst(type) {
   if (insts[type]) return insts[type];
   const M = makeMats(); ['frame', 'pad', 'backMetal', 'plateau'].forEach((k) => addGrain(M[k], 'metal')); addGrain(M.back, 'glass');
+  if (DEVICES[type].lidded) ['frame', 'pad', 'key', 'well', 'legend'].forEach((k) => addScreenLight(M[k]));
+  ['frame', 'backMetal', 'plateau', 'back', 'lensRing', 'ring', 'pad'].forEach((k) => cleanEdges(M[k]));
   const r = DEVICES[type].build(M, cardOpts);
   if (r.lid) r.lid.rotation.x = (90 - DEFAULTS.device.lid) * deg;
   if (r.fold) r.fold(180);
@@ -1961,7 +2371,7 @@ function getInst(type) {
   const box = new T.Box3().setFromObject(r.model), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
   const holder = new T.Group(); holder.scale.setScalar(2.5 / Math.max(size.x, size.y, size.z));
   r.model.position.sub(c); holder.add(r.model);
-  const it = { type, holder, model: r.model, mats: M, screen: r.screen, sw: r.sw, sh: r.sh, glare: r.glare, lid: r.lid, fold: r.fold || null, dims: r.dims || null, barMesh: r.barMesh,
+  const it = { type, holder, model: r.model, sizeMM: [size.x, size.y, size.z], mats: M, screen: r.screen, sw: r.sw, sh: r.sh, glare: r.glare, lid: r.lid, fold: r.fold || null, dims: r.dims || null, lidRect: r.lidRect || null, baseBox: r.baseBox || null, hinge: r.hinge || null, barMesh: r.barMesh,
     hulls: r.hulls || [r.model], orientable: !!DEVICES[type].orientable, uvLand: false, notch: r.notch || null, status: null, statusKey: '' };
   if (HAS_STATUS[type]) {
     const sm = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
@@ -1997,7 +2407,7 @@ function applyFinish() {
   M.frame.roughness = satin ? 0.34 : 0.2; M.frame.clearcoat = satin ? 0.1 : 0.4;
   M.back.roughness = DEVICES[inst.type].matteBack ? 0.5 : 0.42;
   // keyboards: black keys by default; the MacBook Neo tints keys, legends and the well to the finish
-  M.key.color.set(F.key || '#1b1c1f'); M.legend.color.set(F.legend || '#c9cdd2'); M.well.color.set(F.well || '#232427');
+  M.key.color.set(F.key || '#121315'); M.legend.color.set(F.legend || '#c9cdd2'); M.legend.emissive.copy(M.legend.color).multiplyScalar(0.12); M.well.color.set(F.well || '#080809'); if (F.well) M.well.color.multiplyScalar(0.55);
   if (inst.barMesh) {
     const dark = luminance(F.back) < 0.35;
     if (M.bar.map) M.bar.map.dispose();
@@ -2005,17 +2415,30 @@ function applyFinish() {
   }
 }
 
+// a colourful abstract wallpaper, for scenes where the screen is the light source
+function drawWall(x, w, h) {
+  const W = 480, H = Math.round(480 * h / w), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), a = img.data;
+  const pal = [[10, 12, 58], [46, 38, 226], [150, 34, 240], [255, 44, 120], [255, 118, 40], [255, 206, 120], [255, 118, 40], [226, 30, 110], [70, 30, 190], [10, 12, 58]], n = pal.length - 1;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, v = j / H, r = u * 1.25 + v * 0.9 + 0.22 * Math.sin(3.1 * v + 1.7 + 1.4 * Math.sin(2.3 * u)) + 0.12 * Math.sin(7.0 * u - 3.0 * v), f = 0.5 + 0.5 * Math.sin(3.6 * r + 0.5);
+    const fold = 0.5 + 0.5 * Math.sin(15 * r + 4 * Math.sin(2 * v + u)), k = clamp(f * 0.86 + 0.14 * fold, 0, 1) * n, q = Math.min(n - 1, Math.floor(k)), t = k - q, sh = 0.72 + 0.34 * fold, o = (j * W + i) * 4;
+    for (let m = 0; m < 3; m++) a[o + m] = clamp((pal[q][m] + (pal[q + 1][m] - pal[q][m]) * t) * sh, 0, 255);
+    a[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h);
+  if (w * h < 9e6) dither(x, w, h, 4);
+}
 const placeholders = new Map();
 function placeholderTex(it) {
   const land = it.orientable && state.device.orient === 'landscape';
-  const ar = land ? it.sh / it.sw : it.sw / it.sh, k = it.type + '|' + ar.toFixed(2);
+  const wall = state.device.sample === 'wall', ar = land ? it.sh / it.sw : it.sw / it.sh, k = it.type + '|' + ar.toFixed(2) + (wall ? '|wall' : '');
   if (placeholders.has(k)) return placeholders.get(k);
   // sample screens render at the device's native resolution
   const res = DEVICES[it.type].res; let w, h;
   if (res) { [w, h] = land ? [res[1], res[0]] : res; w = Math.min(w, 4096); h = Math.round(w * (land ? res[0] / res[1] : res[1] / res[0])); }
   else { const long = 2880; if (ar >= 1) { w = long; h = Math.round(long / ar); } else { h = long; w = Math.round(long * ar); } }
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
-  if (it.type === 'watch') drawWatch(x, w, h); else if (ar >= 1) drawDash(x, w, h); else drawApp(x, w, h, DEVICES[it.type].os === 'ipad' ? 620 : 390, DEVICES[it.type].os || 'ios');
+  if (wall) drawWall(x, w, h); else if (it.type === 'watch') drawWatch(x, w, h); else if (ar >= 1) drawDash(x, w, h); else drawApp(x, w, h, DEVICES[it.type].os === 'ipad' ? 620 : 390, DEVICES[it.type].os || 'ios');
   const t = makeTex(c); t.userData.placeholder = true; placeholders.set(k, t); return t;
 }
 
@@ -2029,6 +2452,8 @@ function screenTexInfo() {
 function updateScreenTexture() {
   const { tex, iw, ih } = screenTexInfo(), mat = inst.mats.screen, d = state.device;
   if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true; }
+  { const D = DEVICES[inst.type], r = D.res || [1600, Math.round(1600 * inst.sh / inst.sw)], l = inst.orientable && d.orient === 'landscape';
+    PIXU.uPix.value.set(l ? r[1] : r[0], l ? r[0] : r[1]); PIXU.uOled.value = D.os === 'ios' || D.os === 'android' || inst.type === 'watch' ? 1 : 0; PIXU.uPixOn.value = D.photo ? 0 : 1; }
   const land = inst.orientable && d.orient === 'landscape';
   if (inst.uvLand !== land) { setUV(inst.screen.geometry, land); inst.uvLand = land; }
   // crop is in percent of the source; the remaining region is then fitted to the screen
@@ -2040,7 +2465,7 @@ function updateScreenTexture() {
     let rx = 1, ry = 1; if (ia > sa) rx = sa / ia; else ry = ia / sa;
     tex.repeat.set(cw * rx, ch * ry); tex.offset.set(cl + cw * (1 - rx) * d.mediaX, cb + ch * (1 - ry) * (1 - d.scroll));
   }
-  mat.color.setScalar(d.bright);
+  mat.color.setScalar(d.bright * lidWake());
   if (inst.notch) inst.notch.visible = !!d.island;
   if (inst.status) {
     const show = !!d.statusBar && !land; inst.status.visible = show;
@@ -2073,10 +2498,13 @@ function updateDeviceTransform() {
 
 const DIST_K = 1.62;
 let aspectNow = 16 / 9;
-function camDist() { return DIST_K / Math.tan(state.camera.fov * deg / 2) / state.camera.zoom; }
+const DOLLY = 3, ZOOM_MAX = 100;
+const optical = () => Math.max(1, state.camera.zoom / DOLLY);
+const panMax = () => Math.max(1.5, state.camera.zoom * 1.35);
+function camDist() { return DIST_K / Math.tan(state.camera.fov * deg / 2) / Math.min(state.camera.zoom, DOLLY); }
 function updateCamera() {
   const c = state.camera, dist = camDist();
-  camera.fov = c.fov; camera.aspect = aspectNow;
+  camera.fov = c.fov; camera.zoom = optical(); camera.aspect = aspectNow;
   camera.position.set(0, 0, dist).applyEuler(new T.Euler(-c.pitch * deg, c.yaw * deg, 0, 'YXZ'));
   camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); camera.rotateZ(-c.roll * deg);
   camera.near = Math.max(0.05, dist * 0.15); camera.far = dist + 40;
@@ -2091,13 +2519,14 @@ function updateLights() {
   const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   key.position.copy(center).addScaledVector(dir, 10); key.target.position.copy(center);
   key.intensity = L.keyInt; key.color.set(L.keyColor);
+  LENS_U.uKeyDir.value.copy(dir); LENS_U.uKeyCol.value.set(key.color.r, key.color.g, key.color.b).multiplyScalar(L.keyInt);
   // the floor shadow follows the key light; it can't come from below the horizon
   const on = !!L.floor && L.shadow > 0.001 && !(inst && DEVICES[inst.type].photo), sel = Math.max(L.keyEl, 4) * deg;
   shadowDir.set(Math.sin(az) * Math.cos(sel), Math.sin(sel), Math.cos(az) * Math.cos(sel)).normalize();
   shadowSoft = L.soft;
   fill.position.copy(center).add(new T.Vector3(-dir.x, 0.25, -dir.z * 0.4).multiplyScalar(10)); fill.target.position.copy(center);
   fill.intensity = L.keyInt * 0.2; fill.color.set(P.sky);
-  floorMat.uniforms.opacity.value = L.shadow; floorMat.uniforms.conOn.value = L.contact ? 1 : 0; floor.visible = on;
+  floorMat.uniforms.opacity.value = L.shadow; floorMat.uniforms.conOn.value = L.contact ? 1 : 0; floor.visible = on || surfaceOn(); updateSurface();
   Object.entries(inst.mats).forEach(([k, m]) => { if (k !== 'glare' && m.envMapIntensity !== undefined) m.envMapIntensity = L.env; });
 }
 
@@ -2130,21 +2559,35 @@ function applyState() {
 const _fwd = new T.Vector3(), _tmp = new T.Vector3();
 function viewDepth(p) { camera.getWorldDirection(_fwd); return _tmp.copy(p).sub(camera.position).dot(_fwd); }
 let seed = 0;
-function renderFrame(target = null) {
+/* Autofocus. At normal distances it holds the middle of the device; closer in it focuses on whatever is in the
+   middle of the frame, read from a few points there, the way a camera's centre focus area works. */
+const afRay = new T.Raycaster(), afN = new T.Vector2();
+function autoFocus() {
+  const mid = viewDepth(center); if (state.camera.zoom < 1.8) return mid;
+  let s = 0, n = 0; [[0, 0], [0.16, 0], [-0.16, 0], [0, 0.2], [0, -0.2]].forEach(([x, y], i) => {
+    if (i && n && i > 2) return; afRay.setFromCamera(afN.set(x, y), camera);
+    const h = afRay.intersectObject(inst.model, true).find((q) => !q.object.userData.shade); if (h) { s += viewDepth(h.point); n++; }
+  });
+  const k = clamp((state.camera.zoom - 1.8) / 1.2, 0, 1); return n ? mid + (s / n - mid) * k : mid;
+}
+function renderFrame(target = null, again = false) {
   const w = RT.scene.width, h = RT.scene.height, scale = h / 1080, L = state.lens, F = state.fx;
-  floorShadow();
+  { const U = finalMat.uniforms; U.res.value.set(w, h); U.aspect.value = w / h; U.bgBlur.value = state.bg.blur * scale; }
+  const real = floor.visible && floor.material === surfMat;
+  if (!again) { screenLight(); floorShadow(); } if (real) mirrorPass(w, h);
   renderer.setRenderTarget(RT.scene); renderer.clear(); renderer.render(scene, camera);
   let color = RT.scene.texture;
   if (L.mode === 'depth' && L.blur > 0.05) {
-    const fv = floor.visible; floor.visible = false;
+    const fv = floor.visible; if (!real) floor.visible = false;   // a real table goes out of focus too
     scene.overrideMaterial = depthMat; renderer.setClearColor(0xffffff, 1);
     renderer.setRenderTarget(RT.depth); renderer.clear(); renderer.render(scene, camera);
     renderer.setClearColor(0x000000, 0); scene.overrideMaterial = null; floor.visible = fv;
     const U = dofMat.uniforms;
     U.tColor.value = color; U.tDepth.value = RT.depth.texture; U.res.value.set(w, h);
     U.near.value = camera.near; U.far.value = camera.far;
-    U.focus.value = L.auto ? viewDepth(center) : L.focus;
-    U.range.value = L.range; U.falloff.value = L.falloff; U.maxR.value = L.blur * scale; U.boost.value = L.boost; U.shape.value = L.shape === 'hex' ? 1 : 0;
+    U.focus.value = L.auto ? autoFocus() : L.focus;
+    // the closer the lens, the thinner the slice that stays sharp
+    U.range.value = L.range / optical(); U.falloff.value = L.falloff / optical(); U.maxR.value = L.blur * scale; U.boost.value = L.boost; U.shape.value = L.shape === 'hex' ? 1 : 0;
     pass(dofMat, RT.dof); color = RT.dof.texture;
   }
   const SB = { tilt: 1, spot: 2, motion: 3, zoom: 4 }[L.mode];
@@ -2180,9 +2623,32 @@ function renderFrame(target = null) {
   U.bgBlur.value = state.bg.blur * scale;
   pass(finalMat, target);
 }
-// motion blur in exports: average several sub-frames
-const accumMat = passMat('uniform sampler2D tA; uniform sampler2D tB; uniform float w; varying vec2 vUv; void main(){ gl_FragColor = mix(texture2D(tA, vUv), texture2D(tB, vUv), w); }', { tA: { value: null }, tB: { value: null }, w: { value: 1 } });
-const copyMat = passMat('uniform sampler2D tA; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tA, vUv); }', { tA: { value: null } });
+/* Smoothing. One drawing can only be so clean: a highlight thinner than a pixel breaks into dots, metal grain sparkles
+   and wide blurs show their samples. So once the picture holds still it is drawn again up to 16 times, each time moved by
+   a fraction of a pixel and with its blur samples turned, and the drawings are averaged. Stills and video frames are made
+   the same way, and motion blur averages moments in the same go. */
+const SM = { n: 0, at: 0, max: halfOK ? 16 : 0, one: null, sum: null };
+const addMat = passMat('uniform sampler2D tA; uniform float w; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tA, vUv) * w; }', { tA: { value: null }, w: { value: 1 } });
+Object.assign(addMat, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
+// a last step of noise, under one level of brightness, keeps long gradients free of bands
+const showMat = passMat(`uniform sampler2D tA; uniform float w, noise; uniform int part; varying vec2 vUv;
+  float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  void main(){ vec4 c = texture2D(tA, vUv) * w; vec2 p = gl_FragCoord.xy; vec3 n = vec3(h(p) + h(p + 71.7), h(p + 13.1) + h(p + 97.3), h(p + 37.9) + h(p + 53.5)) - 1.0;
+    gl_FragColor = part == 1 ? vec4(c.rgb / max(c.a, 0.002), 1.0) : part == 2 ? vec4(vec3(c.a), 1.0) : vec4(c.rgb + n * noise * c.a, c.a); }`, { tA: { value: null }, w: { value: 1 }, noise: { value: 0 }, part: { value: 0 } });
+const spread = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+function nudge(k) {
+  updateCamera(); TURN.value = k ? spread(k, 5) : 0; if (!k) return;
+  camera.view.offsetX += (spread(k, 2) - 0.5) * camera.view.fullWidth / RT.scene.width; camera.view.offsetY += (spread(k, 3) - 0.5) * camera.view.fullHeight / RT.scene.height; camera.updateProjectionMatrix();
+}
+// adds drawing k of n; `same` says nothing but the nudge has changed since the last one
+function addDrawing(k, n, same = true) {
+  const w = RT.scene.width, h = RT.scene.height;
+  if (!SM.one) { SM.one = new T.WebGLRenderTarget(w, h, { type: RT_TYPE, depthBuffer: false }); SM.sum = SM.one.clone(); } else if (SM.one.width !== w || SM.one.height !== h) { SM.one.setSize(w, h); SM.sum.setSize(w, h); }
+  nudge(k); renderFrame(SM.one, same && k > 0); nudge(0);
+  if (!k) { renderer.setRenderTarget(SM.sum); renderer.clear(); }
+  addMat.uniforms.tA.value = SM.one.texture; addMat.uniforms.w.value = 1 / n; renderer.autoClear = false; pass(addMat, SM.sum); renderer.autoClear = true; renderer.setRenderTarget(null);
+}
+function showDrawings(done, n, noise = 1 / 255, part = 0) { const U = showMat.uniforms; U.tA.value = SM.sum.texture; U.w.value = n / done; U.noise.value = noise; U.part.value = part; pass(showMat, null); }
 
 let toastTimer = 0;
 function toast(msg, ms = 2600) {
@@ -2243,7 +2709,7 @@ cornerLayer.addEventListener('keydown', (e) => {
 
 function stageArea() {
   const r = stage.getBoundingClientRect(), small = r.width < 640;
-  const padX = small ? 12 : 32, padTop = small ? 12 : 28, padBot = small ? 58 : 72;
+  const padX = 0, padTop = 0, padBot = small ? 0 : 2;
   return { aw: Math.max(80, r.width - 2 * padX), ah: Math.max(80, r.height - padTop - padBot), padTop };
 }
 function aspectRatio() {
@@ -2259,11 +2725,17 @@ function previewPR() {
 }
 let cssW = 640, cssH = 360, exporting = false;
 let fullW = 4, fullH = 4, lowQ = false, lowTimer = 0;
-// While you drag, heavy scenes render their effects at reduced size; full quality returns as soon as you stop.
-function heavyScene() { return state.lens.mode !== 'none' || state.fx.list.some((e) => e.on && (e.type === 'bloom' || e.type === 'sharpen')) || renderer.getPixelRatio() > 1.5; }
+// While things move, the picture is drawn at 60% size, but only for scenes this computer has just failed to keep up with
+// at full size. Full quality returns as soon as you stop.
+const tooSlow = new Set(); let slowRun = 0, drew = false;
+const sceneWeight = () => [fullW, state.lens.mode, surfaceOn() ? state.surface.type : '', ...state.fx.list.filter((e) => e.on).map((e) => e.type)].join();
+function watchPace(gap) {
+  slowRun = drew && !lowQ ? (gap > 24 ? slowRun + 1 : Math.max(0, slowRun - 2)) : 0;
+  if (slowRun >= 6) { tooSlow.add(sceneWeight()); slowRun = 0; }
+}
 function markInteract() {
-  if (exporting || !heavyScene()) return;
-  if (!lowQ) { lowQ = true; sizeTargets(Math.max(2, Math.round(fullW * 0.6)), Math.max(2, Math.round(fullH * 0.6))); }
+  if (exporting) return;
+  if (!lowQ) { if (!tooSlow.has(sceneWeight())) return; lowQ = true; sizeTargets(Math.max(2, Math.round(fullW * 0.6)), Math.max(2, Math.round(fullH * 0.6))); }
   clearTimeout(lowTimer);
   lowTimer = setTimeout(() => { lowQ = false; if (!exporting) { sizeTargets(fullW, fullH); dirty = true; } }, 220);
 }
@@ -2302,6 +2774,7 @@ function edit(p, v) {
   if (ANIM.includes(p)) keyEdit(p, v);
   if (p === 'out.aspect' || p === 'out.cw' || p === 'out.ch' || p === 'out.preview') layout();
   if (p === 'device.type') applyDevicePose();
+  if (p === 'fx.bloom' || p === 'fx.grain' || p === 'fx.vignette') { const k = p.slice(3), e = state.fx.list.find((x) => x.type === k); if (e) e.on = true; else if (v > 0) state.fx.list.push({ type: k, on: true }); }
   applyState(); syncControls();
 }
 function applyDevicePose() {
@@ -2344,6 +2817,13 @@ function applyShots(t) {
   const a = shotStart(s), b = s.b, ease = EASE[s.ease || state.tl.ease] || EASE.inout;
   const e = ease(clamp((t - s.t0) / Math.max(s.dur, 1e-3), 0, 1));
   ANIM.forEach((p) => { if (a[p] != null && b[p] != null && !state.tl.tracks[p]) setPath(state, p, lerp(a[p], b[p], e)); });
+  // a zoom reads as steady when it multiplies rather than adds, and the aim has to travel with it, so a long
+  // pull-out never drifts off the device on the way
+  const za = a['camera.zoom'], zb = b['camera.zoom'], C = state.camera, K = state.tl.tracks;
+  if (za > 0 && zb > 0 && Math.abs(za - zb) > 1e-6 && !K['camera.zoom']) {
+    C.zoom = za * Math.pow(zb / za, e);
+    ['panX', 'panY'].forEach((k) => { const p = 'camera.' + k; if (!K[p]) C[k] = lerp(a[p] / za, b[p] / zb, e) * C.zoom; });
+  }
   return true;
 }
 function fitDuration() { if (state.shots.length) state.tl.duration = +Math.max(0.5, ...state.shots.map((s) => s.t0 + s.dur)).toFixed(3); }
@@ -2390,6 +2870,8 @@ function sec(parent, title, when) {
   const s = el('section', 'sec'); if (title) s.appendChild(el('h3', null, title));
   parent.appendChild(s); if (when) ctrls.push({ el: s, when, sync() {} }); return s;
 }
+let barGen = 1; addEventListener('resize', () => { barGen++; });   // bar widths are measured once, and again after a resize
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { barGen++; syncControls(); });
 function slider(parent, p, label, min, max, step, o = {}) {
   // A compact property row: the bar itself is the slider (drag it, or use arrow keys),
   // with a typed value box and, for animatable values, a keyframe button.
@@ -2397,8 +2879,8 @@ function slider(parent, p, label, min, max, step, o = {}) {
   const bar = el('div', 'pbar'); bar.id = id; bar.tabIndex = 0; bar.setAttribute('role', 'slider');
   bar.setAttribute('aria-label', label); bar.setAttribute('aria-valuemin', min); bar.setAttribute('aria-valuemax', max);
   bar.title = 'Drag to adjust, hold Shift for fine steps. Double-click to reset.';
-  const fill = el('span', 'pfill'), lab = el('span', 'plabel', escapeHTML(label));
-  bar.append(fill, lab);
+  const fill = el('span', 'pfill'), mark = el('span', 'pmark'), lab = el('span', 'plabel', escapeHTML(label));
+  bar.append(fill, mark, lab);
   const box = el('label', 'pval'), n = el('input'); n.type = 'number'; n.step = o.log ? 0.01 : step; n.setAttribute('aria-label', label + ' value');
   box.appendChild(n); if (o.unit) box.appendChild(el('span', 'punit', o.unit));
   row.append(bar, box);
@@ -2406,8 +2888,8 @@ function slider(parent, p, label, min, max, step, o = {}) {
   if (ANIM.includes(p)) {
     kb = el('button', 'kbtn'); kb.type = 'button'; kb.setAttribute('aria-label', 'Keyframe ' + label);
     kb.title = 'Add or remove a keyframe for ' + label + ' at the playhead';
-    kb.addEventListener('click', () => toggleKey(p)); row.appendChild(kb);
-  } else row.classList.add('nokey');
+    kb.addEventListener('click', () => toggleKey(p)); box.prepend(kb);
+  }
   parent.appendChild(row);
   const dec = o.log ? 2 : (String(step).split('.')[1] || '').length;
   const toT = (v) => (o.log ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min));
@@ -2432,13 +2914,16 @@ function slider(parent, p, label, min, max, step, o = {}) {
     else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); edit(p, e.key === 'Home' ? min : max); commit(); }
   });
   bar.addEventListener('dblclick', () => { if (!dis()) { edit(p, getPath(DEFAULTS, p)); commit(); } });
-  n.addEventListener('change', () => { const v = +n.value; if (isFinite(v)) { edit(p, clamp(v, min, max)); commit(); } });
+  // a typed number may go past the bar where the property allows it (a macro zoom, a far pan)
+  n.addEventListener('change', () => { const v = +n.value; if (isFinite(v)) { edit(p, clamp(v, o.min ?? min, o.max ?? max)); commit(); } });
   // bipolar ranges fill from zero, others from the left
   const zeroT = min < 0 && max > 0 && !o.log ? toT(0) : 0;
   const c = { el: row, when: o.when, sync() {
     const v = getPath(state, p), t = clamp(toT(v), 0, 1);
     const a = Math.min(t, zeroT), b = Math.max(t, zeroT);
-    fill.style.left = (a * 100).toFixed(2) + '%'; fill.style.width = ((b - a) * 100).toFixed(2) + '%';
+    fill.style.left = (a * 100).toFixed(2) + '%'; fill.style.width = ((b - a) * 100).toFixed(2) + '%'; mark.style.left = `clamp(5px, ${(t * 100).toFixed(2)}%, calc(100% - 5px))`;
+    if (barGen !== c.gen && bar.offsetWidth) { c.gen = barGen; c.edge = (lab.offsetLeft + lab.scrollWidth + 5) / bar.offsetWidth; c.from = (lab.offsetLeft - 4) / bar.offsetWidth; }
+    mark.classList.toggle('open', t > (c.from || 0) && t < (c.edge || 0));
     bar.setAttribute('aria-valuenow', (+v).toFixed(dec)); bar.setAttribute('aria-valuetext', (+v).toFixed(dec) + (o.unit ? ' ' + o.unit : ''));
     if (document.activeElement !== n) n.value = (+v).toFixed(dec);
     const d = dis(); n.disabled = d; bar.setAttribute('aria-disabled', String(d)); row.classList.toggle('dis', d);
@@ -2486,9 +2971,6 @@ function syncControls() {
   syncReadout();
 }
 
-const GROUPS = [['device', 'Mockup'], ['source', 'Screen'], ['scene', 'Scene'], ['camera', 'Camera'], ['lens', 'Blur'], ['fx', 'Post processing']];
-const panels = {}; let collapsed = {};
-try { collapsed = JSON.parse(store.get('diora.groups2') || 'null') || { scene: true, camera: true, lens: true, fx: true }; } catch (e) { collapsed = {}; }
 const DEVICE_GROUPS = [['Phones', ['iphone18pro', 'iphone18promax', 'phone', 'iphone17promax', 'iphone17', 'iphoneair', 'flat', 'pixel']], ['Foldables', ['duo', 'duoclosed']], ['Photo', ['photo']], ['Tablets', ['tablet', 'ipadair']],
   ['Laptops', ['laptop', 'laptop16', 'air13', 'air15', 'neo']], ['Watches', ['watch']], ['Displays', ['display']], ['Flat', ['card', 'browser']]];
 const DEVICE_ICONS = {
@@ -2506,105 +2988,156 @@ const DEVICE_ICONS = {
   photo: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="10" y="7" width="5" height="9" rx="1.2"/><path d="M8.5 20c.5-3 1.5-5 3-6"/>',
   iphone17: '<rect x="8" y="2.5" width="8" height="19" rx="2.6"/>', iphoneair: '<rect x="7.5" y="2.5" width="9" height="19" rx="2.6"/>', pixel: '<rect x="8" y="2.5" width="8" height="19" rx="2.2"/><path d="M8 6.5h8"/>'
 };
-function buildInspector() {
-  const wrap = $('#panel');
-  GROUPS.forEach(([id, label]) => {
-    const g = el('section', 'grp'); g.id = 'grp-' + id;
-    const hb = el('button', 'grp-head', `<span>${label}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`); hb.type = 'button';
-    const body = el('div', 'grp-body'); body.id = 'pan-' + id; body.hidden = !!collapsed[id];
-    hb.setAttribute('aria-expanded', String(!collapsed[id])); hb.setAttribute('aria-controls', body.id);
-    hb.addEventListener('click', () => {
-      collapsed[id] = !collapsed[id]; body.hidden = collapsed[id]; hb.setAttribute('aria-expanded', String(!collapsed[id]));
-      store.set('diora.groups2', JSON.stringify(collapsed));
-    });
-    g.append(hb, body); wrap.appendChild(g); panels[id] = body;
+/* The settings card. What is on the screen sits at the top. Below it are four tabs, each with only the handful of
+   controls every shot needs; everything else waits one click away under More, in named groups. */
+const svg24 = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const PANES = [
+  ['device', 'Device', '<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.8"/><path d="M10.6 5.6h2.8"/>'],
+  ['scene', 'Scene', '<circle cx="12" cy="8.6" r="4.6"/><path d="M2.8 17.2h18.4M6.5 20.6h11"/>'],
+  ['light', 'Light', '<path d="M8.6 14.2a5.6 5.6 0 1 1 6.8 0c-.7.6-1 1.2-1 2v.6H9.6v-.6c0-.8-.3-1.4-1-2z"/><path d="M10 20.4h4"/>'],
+  ['effects', 'Effects', '<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4 15.6 9.6M20 8.7h-7.2M19 17.4l-3.6-6.2M12 20.6l-3.6-6.2M4 15.3h7.2M5 6.6l3.6 6.2"/>']
+];
+let paneNow = store.get('diora.pane'); if (!PANES.some(([k]) => k === paneNow)) paneNow = 'device';
+const panes = {}, moreFolds = {};
+let moreOpen = {}; try { moreOpen = JSON.parse(store.get('diora.more') || '{}') || {}; } catch (e) { moreOpen = {}; }
+function showPane(k, focus) {
+  paneNow = k; store.set('diora.pane', k);
+  $('#tabs').querySelectorAll('.tab').forEach((t) => { const on = t.dataset.k === k; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+  PANES.forEach(([p]) => { panes[p].hidden = p !== k; }); $('#panel').scrollTop = 0; if (inst) syncControls();
+}
+function cap(parent, title, action, fn, when) {
+  const h = el('div', 'sechead'); h.appendChild(el('span', 'cap', title));
+  if (action) { const b = el('button', 'linkbtn', action); b.type = 'button'; b.addEventListener('click', fn); h.appendChild(b); if (when) ctrls.push({ el: b, when, sync() {} }); }
+  parent.appendChild(h); return h;
+}
+function more(pane, id, what) {
+  const s = el('section', 'sec'), b = el('button', 'morebtn', `<span>More: ${what}</span>` + svg24('<path d="m7 10 5 5 5-5"/>')), body = el('div', 'morebody'); b.type = 'button'; body.id = 'more-' + id;
+  const set = (on) => { body.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.firstChild.textContent = on ? 'Fewer controls' : 'More: ' + what; };
+  b.setAttribute('aria-controls', body.id); set(!!moreOpen[id]); moreFolds[id] = set;
+  b.addEventListener('click', () => { moreOpen[id] = !moreOpen[id]; set(moreOpen[id]); store.set('diora.more', JSON.stringify(moreOpen)); syncControls(); });
+  s.append(b, body); pane.appendChild(s); return body;
+}
+function iconBtn(parent, title, path, fn, when) { const b = el('button', 'icon', svg24(path)); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', fn); parent.appendChild(b); if (when) ctrls.push({ el: b, when, sync() {} }); return b; }
+// a square picture you press to choose something
+function tile(parent, label, pic, fn, named) {
+  const b = el('button', 'tile'); b.type = 'button'; b.title = label; if (!named) b.setAttribute('aria-label', label);
+  const p = el('span', 'tpic'); if (typeof pic === 'string') p.innerHTML = pic; else if (pic) p.appendChild(pic); b.appendChild(p); if (named) b.appendChild(el('span', null, label));
+  b.addEventListener('click', fn); parent.appendChild(b); return b;
+}
+function paint(n, fn) { const c = el('canvas'); c.width = c.height = n; fn(c.getContext('2d'), n); return c; }
+// a small ball under each lighting preset, worked out from the preset's own lights
+function lookBall(P) {
+  const lin = (h) => { const v = hexRGB(h); return [v.x ** 2.2, v.y ** 2.2, v.z ** 2.2]; }, dir = (az, e) => [Math.sin(az * deg) * Math.cos(e * deg), Math.sin(e * deg), Math.cos(az * deg) * Math.cos(e * deg)];
+  const sky = lin(P.sky), gnd = lin(P.ground), key = dir(P.key.az, P.key.el), kc = lin(P.key.color), pn = P.panels.map(([az, e, w, h, k, c]) => [dir(az, e), Math.sqrt(w * h) / 13, k, lin(c)]);
+  return paint(112, (x, n) => {
+    const im = x.createImageData(n, n), R = n * 0.36;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = (j * n + i) * 4, u = (i + 0.5 - n / 2) / R, v = -(j + 0.5 - n / 2) / R, q = u * u + v * v, c = [0, 0, 0], m = 0.5 - 0.5 * (j / n * 2 - 1) * 0.6;
+      for (let k = 0; k < 3; k++) c[k] = (gnd[k] + (sky[k] - gnd[k]) * m) * 0.8;
+      if (q < 1) {
+        const z = Math.sqrt(1 - q), d = Math.max(0, u * key[0] + v * key[1] + z * key[2]) * P.key.int * 0.34, r = [2 * z * u, 2 * z * v, 2 * z * z - 1], a = clamp((1 - Math.sqrt(q)) * R, 0, 1);
+        for (let k = 0; k < 3; k++) { let t = (gnd[k] + (sky[k] - gnd[k]) * (0.5 + 0.5 * v)) * 0.32 + d * kc[k]; pn.forEach(([D, w, I, C]) => { const ang = Math.acos(clamp(r[0] * D[0] + r[1] * D[1] + r[2] * D[2], -1, 1)); t += C[k] * I * 0.16 * (1 - clamp((ang - w) / 0.3 + 0.5, 0, 1)); }); c[k] = c[k] * (1 - a) + t * a; }
+      }
+      for (let k = 0; k < 3; k++) im.data[o + k] = 255 * Math.pow(clamp(c[k] / (1 + c[k] * 0.35), 0, 1), 1 / 2.2); im.data[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
   });
-  panels.light = panels.scene; panels.bg = panels.scene; panels.out = $('#exportPanel');
+}
+function surfacePic(k) {
+  if (k === 'marble' || k === 'stone') {
+    const n = 112, rt = new T.WebGLRenderTarget(n, n, { depthBuffer: false, stencilBuffer: false }), a = new Uint8Array(n * n * 4); stoneMat.uniforms.kind.value = k === 'marble' ? 0 : 1; pass(stoneMat, rt);
+    renderer.readRenderTargetPixels(rt, 0, 0, n, n, a); renderer.setRenderTarget(null); rt.dispose(); for (let i = 3; i < a.length; i += 4) a[i] = 255;
+    return paint(n, (x) => x.putImageData(new ImageData(new Uint8ClampedArray(a), n, n), 0, 0));
+  }
+  return paint(112, (x, n) => {
+    const g = x.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#f4f4f5'); g.addColorStop(0.56, '#e6e6e9'); g.addColorStop(k === 'gloss' ? 0.561 : 0.6, k === 'gloss' ? '#d2d3d8' : '#e2e2e5'); g.addColorStop(1, k === 'gloss' ? '#e9e9ec' : '#ededef'); x.fillStyle = g; x.fillRect(0, 0, n, n);
+    if (k === 'none') return;
+    if (k === 'shadow') { const s = x.createRadialGradient(56, 0, 0, 56, 0, 40); s.addColorStop(0, 'rgba(0,0,0,.5)'); s.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(4, 74); x.scale(1, 0.3); x.translate(0, 0); x.fillStyle = s; x.fillRect(0, -60, 120, 120); x.restore(); }
+    if (k === 'gloss') { x.globalAlpha = 0.34; x.fillStyle = '#3c3e45'; rr(x, 40, 66, 32, 40, 7); x.fill(); x.globalAlpha = 1; }
+    x.fillStyle = '#2a2b30'; rr(x, 40, 22, 32, 42, 7); x.fill(); x.fillStyle = '#ffffff'; rr(x, 43, 25, 26, 36, 5); x.fill();
+  });
+}
+// a field with one knob: drag it anywhere, or use the arrow keys
+function pad(parent, px, py, xr, yr, label, note) {
+  const d = el('div', 'pad'), k = el('span', 'knob'); d.tabIndex = 0; d.setAttribute('role', 'slider'); d.setAttribute('aria-label', label); d.append(el('span', 'mid', note || ''), k); parent.appendChild(d);
+  const put = (e) => { const r = d.getBoundingClientRect(), m = 12, u = clamp((e.clientX - r.left - m) / (r.width - 2 * m), 0, 1), v = clamp((e.clientY - r.top - m) / (r.height - 2 * m), 0, 1);
+    setPath(state, px, Math.round(xr[0] + u * (xr[1] - xr[0]))); keyEdit(px, getPath(state, px)); edit(py, Math.round(yr[1] - v * (yr[1] - yr[0]))); };
+  d.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; d.setPointerCapture(e.pointerId); put(e); const mv = (ev) => put(ev), up = () => { d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up); d.removeEventListener('pointercancel', up); commit(); }; d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); });
+  d.addEventListener('keydown', (e) => { const g = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!g) return; e.preventDefault(); const st = e.shiftKey ? 1 : 5;
+    if (g[0]) edit(px, clamp(getPath(state, px) + g[0] * st, ...xr)); else edit(py, clamp(getPath(state, py) + g[1] * st, ...yr)); clearTimeout(d._t); d._t = setTimeout(commit, 400); });
+  ctrls.push({ el: d, sync() { const u = clamp((getPath(state, px) - xr[0]) / (xr[1] - xr[0]), 0, 1), v = clamp((yr[1] - getPath(state, py)) / (yr[1] - yr[0]), 0, 1); k.style.left = `calc(12px + (100% - 24px) * ${u.toFixed(4)})`; k.style.top = `calc(12px + (100% - 24px) * ${v.toFixed(4)})`; d.setAttribute('aria-valuetext', `${Math.round(getPath(state, px))}° round, ${Math.round(getPath(state, py))}° high`); } });
+}
+const surfaceNow = () => (state.surface.type !== 'none' ? state.surface.type : state.light.floor ? 'shadow' : 'none');
+function setSurface(k) { state.light.floor = k !== 'none'; state.surface.type = SURFACES[k].rough !== undefined ? k : 'none'; applyState(); syncControls(); commit(); }
 
-  let P = panels.source, s = sec(P, null);
-  const thumb = el('div', 'thumb'), tc = el('canvas'), res = el('span', 'thumb-res'); tc.width = 600; tc.height = 340;
-  tc.setAttribute('role', 'img'); tc.setAttribute('aria-label', 'Screen media preview'); thumb.append(tc, res); s.appendChild(thumb);
-  let thumbKey = '';
-  ctrls.push({ el: thumb, sync() {
-    if (!inst) return; const { tex, iw, ih, m } = screenTexInfo();
-    res.textContent = `${iw} × ${ih}`;
-    const key = (m ? m.id : 'sample-' + iw + 'x' + ih);
-    if (key === thumbKey && !(m && m.kind === 'video')) return; thumbKey = key;
-    const x = tc.getContext('2d'); x.clearRect(0, 0, tc.width, tc.height);
-    const k = Math.min((tc.width - 24) / iw, (tc.height - 24) / ih), w = iw * k, h = ih * k;
-    try { x.drawImage(tex.image, (tc.width - w) / 2, (tc.height - h) / 2, w, h); } catch (e) { /* not drawable yet */ }
+function buildMedia() {
+  const row = el('div', 'mrow'), pick = el('button', 'mpick'), th = el('span', 'mthumb'), cv = el('canvas'), tx = el('span', 'mtext'); $('#mediaCard').appendChild(row);
+  pick.type = 'button'; pick.title = 'Choose the picture or video on the screen'; cv.width = cv.height = 138; th.appendChild(cv); pick.append(th, tx); row.appendChild(pick); pick.addEventListener('click', () => $('#fileMedia').click());
+  let key = '';
+  ctrls.push({ el: pick, sync() {
+    if (!inst) return; const { tex, iw, ih, m } = screenTexInfo(), kind = m ? (m.kind === 'video' ? 'Video' : 'Image') : 'Sample screen';
+    tx.innerHTML = `<strong>${m ? escapeHTML(m.name) : 'Add your screen'}</strong><small>${m ? `${kind}, ${iw} × ${ih}` : 'Image or video, or paste it'}</small>`;
+    const k = m ? m.id : 'sample-' + iw + 'x' + ih + state.device.sample; if (k === key && !(m && m.kind === 'video')) return; key = k;
+    const x = cv.getContext('2d'), q = Math.max(138 / iw, 138 / ih), w = iw * q, h = ih * q; x.clearRect(0, 0, 138, 138); try { x.drawImage(tex.image, (138 - w) / 2, Math.min(0, (138 - h) * 0.08), w, h); } catch (e) { /* not drawable yet */ }
   } });
-  info(s, () => {
-    const m = curMedia('screen');
-    return m ? `<strong>${escapeHTML(m.name)}</strong> ${m.kind === 'video' ? 'video' : 'image'}, shown at full resolution` : 'Sample screen. Upload, paste or drop your own image or video.';
-  }, 'hint');
-  const mb = el('div', 'btnrow'); s.appendChild(mb);
-  btn(mb, 'Replace media', () => $('#fileMedia').click(), 'ghost');
-  let cropOpen = false;
-  const cropBtn = btn(mb, 'Crop', () => { cropOpen = !cropOpen; syncControls(); }, 'ghost tgl');
-  ctrls.push({ el: cropBtn, sync() { const c = state.device; cropBtn.setAttribute('aria-pressed', String(cropOpen)); cropBtn.textContent = (c.cropT || c.cropB || c.cropL || c.cropR) ? 'Crop (on)' : 'Crop'; } });
-  const rm = btn(mb, 'Use sample', () => { state.media.screen = null; applyState(); syncControls(); commit(); }, 'ghost');
-  ctrls.push({ el: rm, sync() { rm.hidden = !state.media.screen; } });
-  const cropBox = el('div', 'subbox'); s.appendChild(cropBox); ctrls.push({ el: cropBox, when: () => cropOpen, sync() {} });
-  slider(cropBox, 'device.cropT', 'Crop top', 0, 45, 0.1, { unit: '%' });
-  slider(cropBox, 'device.cropB', 'Crop bottom', 0, 45, 0.1, { unit: '%' });
-  slider(cropBox, 'device.cropL', 'Crop left', 0, 45, 0.1, { unit: '%' });
-  slider(cropBox, 'device.cropR', 'Crop right', 0, 45, 0.1, { unit: '%' });
-  btn(cropBox, 'Clear crop', () => { Object.assign(state.device, { cropT: 0, cropB: 0, cropL: 0, cropR: 0 }); applyState(); syncControls(); commit(); });
-  seg(s, 'device.fit', 'Fit', [['crop', 'Fill and crop'], ['stretch', 'Stretch']]);
-  slider(s, 'device.scroll', 'Scroll position', 0, 1, 0.001, { when: () => state.device.fit === 'crop' });
-  slider(s, 'device.mediaX', 'Horizontal position', 0, 1, 0.001, { when: () => state.device.fit === 'crop' });
-  slider(s, 'device.bright', 'Brightness', 0.4, 1.6, 0.01, { unit: '×' });
+  iconBtn(row, 'Turn between portrait and landscape', '<rect x="8" y="3.5" width="8" height="13" rx="1.8"/><path d="M4.5 13.5v3a3.5 3.5 0 0 0 3.5 3.5h3M9.2 18.2 11 20l-1.8 1.8"/>', () => { edit('device.orient', state.device.orient === 'landscape' ? 'portrait' : 'landscape'); commit(); }, () => !!DEVICES[state.device.type].orientable);
+  const fit = el('details', 'menu'); fit.innerHTML = '<summary class="icon" title="Fit, position and crop" aria-label="Fit, position and crop">' + svg24('<path d="M7 3v14h14M3 7h14v14"/>') + '</summary><div class="menu-pop fitpop"></div>'; row.appendChild(fit);
+  const f = fit.querySelector('.fitpop'); cap(f, 'Fit');
+  seg(f, 'device.fit', null, [['crop', 'Fill'], ['stretch', 'Stretch']]);
+  slider(f, 'device.scroll', 'Scroll', 0, 1, 0.001, { when: () => state.device.fit === 'crop' });
+  slider(f, 'device.mediaX', 'Sideways', 0, 1, 0.001, { when: () => state.device.fit === 'crop' });
+  slider(f, 'device.bright', 'Brightness', 0.4, 1.6, 0.01);
+  cap(f, 'Crop', 'Clear', () => { Object.assign(state.device, { cropT: 0, cropB: 0, cropL: 0, cropR: 0 }); applyState(); syncControls(); commit(); }, () => { const c = state.device; return !!(c.cropT || c.cropB || c.cropL || c.cropR); }).style.marginTop = '8px';
+  [['cropT', 'Top'], ['cropB', 'Bottom'], ['cropL', 'Left'], ['cropR', 'Right']].forEach(([k, l]) => slider(f, 'device.' + k, l, 0, 45, 0.1, { unit: '%' }));
+  iconBtn(row, 'Remove it and show the sample', '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v5.5M14 11v5.5"/>', () => { state.media.screen = null; applyState(); syncControls(); commit(); }, () => !!state.media.screen);
+}
+function buildInspector() {
+  buildMedia();
+  PANES.forEach(([k, label, ic]) => {
+    const t = el('button', 'tab', svg24(ic) + `<span>${label}</span>`); t.type = 'button'; t.dataset.k = k; t.id = 'tab-' + k; t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', 'pane-' + k); t.addEventListener('click', () => showPane(k)); $('#tabs').appendChild(t);
+    const p = el('div', 'pane'); p.id = 'pane-' + k; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', t.id); $('#panel').appendChild(p); panes[k] = p;
+  });
+  $('#tabs').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = PANES.findIndex(([k]) => k === paneNow); showPane(PANES[(i + d + PANES.length) % PANES.length][0], true); });
+  const type = () => state.device.type, isPhoto = () => !!DEVICES[type()].photo;
 
-  P = panels.device; s = sec(P, null);
-  const cur = el('div', 'devcur'); s.appendChild(cur);
-  const curIcon = el('span', 'devcur-icon'), curText = el('span', 'devcur-text');
-  const change = el('details', 'menu devmenu'); change.innerHTML = '<summary class="ghost sm">Change</summary><div class="menu-pop devpop"></div>';
-  cur.append(curIcon, curText, change);
-  const pop = change.querySelector('.menu-pop'); const devItems = [];
+  /* ---- Device ---- */
+  let P = panes.device, s = sec(P, null);
+  const dm = el('details', 'menu devrow devmenu'); dm.innerHTML = '<summary title="Choose a device"><span class="mthumb"></span><span class="mtext"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><div class="menu-pop devpop"></div>'; s.appendChild(dm);
+  const curIcon = dm.querySelector('.mthumb'), curText = dm.querySelector('.mtext'), pop = dm.querySelector('.menu-pop'), devItems = [], devThumbs = {};
   DEVICE_GROUPS.forEach(([g, ids]) => {
     pop.appendChild(el('div', 'menu-label', g));
     ids.forEach((k) => {
-      const res = DEVICES[k].res;
-      const b = el('button', 'devitem', `<span class="dthumb"><svg viewBox="0 0 24 24" aria-hidden="true">${DEVICE_ICONS[k]}</svg></span><span class="dlabel">${DEVICES[k].label}</span><small>${res ? res[0] + ' × ' + res[1] : 'Any size'}</small>`); b.type = 'button';
-      b.dataset.dev = k;
-      b.addEventListener('click', () => { closeMenus(); edit('device.type', k); commit(); }); pop.appendChild(b); devItems.push([k, b]);
+      const b = el('button', 'devitem', `<span class="dthumb">${svg24(DEVICE_ICONS[k])}</span><span class="dlabel">${DEVICES[k].label}</span>`); b.type = 'button'; b.dataset.dev = k;
+      b.addEventListener('click', () => { closeMenus(); whenFree(() => { edit('device.type', k); commit(); }); }); pop.appendChild(b); devItems.push([k, b]);
     });
   });
-  // render a small picture of every device the first time the list opens
-  const devThumbs = {};
-  change.addEventListener('toggle', async () => {
-    if (!change.open || Object.keys(devThumbs).length) return;
-    const jobs = Object.keys(DEVICES).map((k) => [k, (st) => {
-      const P = DEVICES[k].pose;
-      Object.assign(st.device, { type: k, finish: DEVICES[k].finishes[0], rotX: P.rotX, rotY: P.rotY - 8, rotZ: P.rotZ, posX: 0, posY: 0, scale: 1, orient: 'portrait' });
-      Object.assign(st.camera, { yaw: 0, pitch: P.pitch, roll: 0, zoom: 1.12, panX: 0, panY: 0, fov: 30 });
-      st.bg = Object.assign(st.bg, { mode: 'preset', preset: 'airy', blur: 0, dim: 0 }); st.lens.mode = 'none'; st.fx.list = [{ type: 'colour', on: true }];
-      st.light.shadow = 0.3; st.shots = []; st.tl.tracks = {}; return st;
+  // a small picture of every device, rendered the first time the list opens
+  dm.addEventListener('toggle', async (e) => {
+    if (e.target !== dm) return; if (!dm.open) { thumbStop = true; return; }
+    const jobs = Object.keys(DEVICES).filter((k) => !devThumbs[k]).map((k) => [k, (st) => {
+      const Q = DEVICES[k].pose;
+      Object.assign(st.device, { type: k, finish: DEVICES[k].finishes[0], rotX: Q.rotX, rotY: Q.rotY - 8, rotZ: Q.rotZ, posX: 0, posY: 0, scale: 1, orient: 'portrait', lid: 112, sample: 'app' });
+      Object.assign(st.camera, { yaw: 0, pitch: Q.pitch, roll: 0, zoom: 1.12, panX: 0, panY: 0, fov: 30 });
+      st.bg = Object.assign(st.bg, { mode: 'solid', c1: '#ededef', blur: 0, dim: 0 }); st.surface.type = 'none'; st.lens.mode = 'none'; st.fx.list = [{ type: 'colour', on: true }];
+      Object.assign(st.light, { preset: 'studio', env: 1, floor: false, keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6' }); st.shots = []; st.tl.tracks = {}; return st;
     }]);
-    Object.assign(devThumbs, await renderThumbs(jobs, 160, 160));
-    devItems.forEach(([k, b]) => { if (devThumbs[k]) b.querySelector('.dthumb').innerHTML = `<img alt="" src="${devThumbs[k]}">`; });
-    cur.dispatchEvent(new Event('thumbs'));
+    await renderThumbs(jobs, 180, 160, (k, u) => { devThumbs[k] = u; const it = devItems.find(([d]) => d === k); if (it) it[1].querySelector('.dthumb').innerHTML = `<img alt="" src="${u}">`; }); syncControls();
   });
-  ctrls.push({ el: cur, sync() {
-    const k = state.device.type;
-    curIcon.innerHTML = devThumbs[k] ? `<img alt="" src="${devThumbs[k]}">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${DEVICE_ICONS[k]}</svg>`;
-    const res = DEVICES[k].res, sz = res ? `${res[0]} × ${res[1]} px` : 'Any size';
-    curText.innerHTML = `<strong>${DEVICES[k].label}</strong><small>${sz}</small>`;
-    devItems.forEach(([d, b]) => b.setAttribute('aria-current', String(d === k)));
+  ctrls.push({ el: dm, sync() {
+    const k = type(), r = DEVICES[k].res; curIcon.innerHTML = devThumbs[k] ? `<img alt="" src="${devThumbs[k]}">` : svg24(DEVICE_ICONS[k]);
+    curText.innerHTML = `<strong>${DEVICES[k].label}</strong><small>${r ? `${r[0]} × ${r[1]} px` : 'Any size'}</small>`; devItems.forEach(([d, b]) => b.setAttribute('aria-current', String(d === k)));
   } });
-  // finish: only the colours this device actually comes in
-  const frow = el('div', 'row inline pill'), flab = el('label', 'lbl', 'Finish'), fsel = el('select'); fsel.id = 'finishSel'; flab.htmlFor = 'finishSel';
-  const fsw = el('span', 'finsw'); const fwrap = el('span', 'finwrap'); fwrap.append(fsw, fsel); frow.append(flab, fwrap); s.appendChild(frow);
-  let finKey = '';
-  fsel.addEventListener('change', () => { edit('device.finish', fsel.value); commit(); });
-  ctrls.push({ el: frow, sync() {
-    const list = DEVICES[state.device.type].finishes;
-    if (finKey !== state.device.type) { finKey = state.device.type; fsel.innerHTML = ''; list.forEach((k) => { const o = el('option', null, FINISHES[k].label); o.value = k; fsel.appendChild(o); }); }
-    fsel.value = state.device.finish; const f = FINISHES[state.device.finish]; fsw.style.background = `linear-gradient(135deg, ${f.frame} 0 50%, ${f.back} 50% 100%)`;
+  const fins = el('div', 'fins'); s.appendChild(fins); fins.style.margin = '10px 0 4px'; let finKey = '';
+  ctrls.push({ el: fins, when: () => !isPhoto(), sync() {
+    const list = DEVICES[type()].finishes;
+    if (finKey !== type()) { finKey = type(); fins.innerHTML = ''; list.forEach((k) => { const F = FINISHES[k], b = el('button', 'fin'); b.type = 'button'; b.dataset.f = k; b.title = F.label; b.setAttribute('aria-label', F.label); b.style.background = `linear-gradient(135deg, ${F.back} 0 50%, ${F.frame} 50% 100%)`; b.addEventListener('click', () => { edit('device.finish', k); commit(); }); fins.appendChild(b); }); fins.appendChild(el('span', 'finname')); }
+    fins.querySelectorAll('.fin').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === state.device.finish))); fins.lastChild.textContent = FINISHES[state.device.finish].label;
   } });
-  seg(s, 'device.orient', 'Orientation', [['portrait', 'Portrait'], ['landscape', 'Landscape']], { when: () => !!DEVICES[state.device.type].orientable });
-  const isPhoto = () => !!DEVICES[state.device.type].photo;
+  slider(s, 'device.lid', 'Lid', 0, 135, 1, { unit: '°', when: () => !!DEVICES[type()].lidded });
+  slider(s, 'device.fold', 'Open', 0, 180, 1, { unit: '°', when: () => !!DEVICES[type()].fold });
+  slider(s, 'device.radius', 'Corners', 0, 0.5, 0.005, { when: () => type() === 'card' });
+  slider(s, 'device.border', 'Border', 0, 0.12, 0.001, { when: () => type() === 'card' });
+  // a photo of a hand or a desk, with the screen mapped into the phone in it
   const pin = document.createElement('input'); pin.id = 'filePhoto'; pin.type = 'file'; pin.accept = 'image/*'; pin.hidden = true; document.body.appendChild(pin);
   pin.addEventListener('change', () => { loadPhoto(pin.files[0]); pin.value = ''; });
   const prow = el('div', 'btnrow'); s.appendChild(prow); ctrls.push({ el: prow, when: isPhoto, sync() {} });
@@ -2621,193 +3154,126 @@ function buildInspector() {
   info(s, () => curMedia('photo') ? `<strong>${escapeHTML(curMedia('photo').name)}</strong> ${curMedia('photo').w} × ${curMedia('photo').h}. It stays in this browser and in your project file.` : 'Use a photo you own or have a licence for. A phone with a plain green, white or black screen is found by itself; any other photo works with the corners.', 'hint', isPhoto);
   slider(s, 'device.screenRadius', 'Screen corners', 0, 0.3, 0.001, { when: isPhoto });
   toggleCtl(s, 'device.fingers', 'Keep fingers in front', { when: isPhoto });
-  slider(s, 'device.lid', 'Lid angle', 0, 140, 1, { unit: '°', when: () => !!DEVICES[state.device.type].lidded });
-  slider(s, 'device.fold', 'Open angle', 0, 180, 1, { unit: '°', when: () => !!DEVICES[state.device.type].fold });
-  slider(s, 'device.radius', 'Corner radius', 0, 0.5, 0.005, { when: () => state.device.type === 'card' });
-  slider(s, 'device.border', 'Border', 0, 0.12, 0.001, { when: () => state.device.type === 'card' });
-  toggleCtl(s, 'device.island', 'Camera cutout', { when: () => !!HAS_NOTCH[state.device.type] });
-  toggleCtl(s, 'device.statusBar', 'Status bar', { when: () => !!HAS_STATUS[state.device.type] && state.device.orient !== 'landscape' });
-  seg(s, 'device.statusTone', 'Status bar text', [['dark', 'Dark'], ['light', 'Light']], { when: () => !!HAS_STATUS[state.device.type] && state.device.statusBar && state.device.orient !== 'landscape' });
-  slider(s, 'device.glare', 'Glass reflection', 0, 1.5, 0.01, { when: () => state.device.type !== 'browser' && !DEVICES[state.device.type].photo });
-  slider(s, 'device.grain', 'Surface texture', 0, 1.5, 0.01, { when: () => state.device.type !== 'browser' && state.device.type !== 'card' && !DEVICES[state.device.type].photo });
 
-  s = sec(P, 'Rotation');
-  info(s, () => 'Drag the ball, or the rings in Device view.', 'hint');
-  { const rr = el('div', 'rotrow'), fs = el('div', 'afields'); s.appendChild(rr); rotBall(rr); rr.appendChild(fs);
-    angleField(fs, 'device.rotX', 'x'); angleField(fs, 'device.rotY', 'y'); angleField(fs, 'device.rotZ', 'z'); }
-  slider(s, 'device.posX', 'Move X', -2, 2, 0.01);
-  slider(s, 'device.posY', 'Move Y', -2, 2, 0.01);
-  slider(s, 'device.scale', 'Scale', 0.2, 3, 0.01, { unit: '×', log: true });
-  btn(s, 'Reset device pose', () => { applyDevicePose(); state.device.scale = 1; applyState(); syncControls(); commit(); });
+  s = sec(P, null); cap(s, 'Angle', 'Reset', () => { const Q = DEVICES[type()].pose; ['rotX', 'rotY', 'rotZ'].forEach((k) => liveSet('device.' + k, Q[k])); resetCamera(); });
+  { const row = el('div', 'rotrow'), fs = el('div', 'afields'); s.appendChild(row); rotBall(row); row.appendChild(fs); ['X', 'Y', 'Z'].forEach((k) => angleField(fs, 'device.rot' + k, k.toLowerCase())); row.style.marginBottom = '6px'; }
+  slider(s, 'camera.zoom', 'Zoom', 0.2, 12, 0.01, { unit: '×', log: true, max: ZOOM_MAX });
 
-  P = panels.camera; s = sec(P, null);
-  info(s, () => 'The camera orbits the scene in Y, then tilts in X, then rolls in Z. Drag the preview to orbit, right-drag or Shift-drag to pan, scroll or pinch to zoom.', 'hint');
-  slider(s, 'camera.yaw', 'Orbit Y', -180, 180, 0.5, { unit: '°' });
-  slider(s, 'camera.pitch', 'Tilt X', -89, 89, 0.5, { unit: '°' });
-  slider(s, 'camera.roll', 'Roll Z', -180, 180, 0.5, { unit: '°' });
-  slider(s, 'camera.zoom', 'Zoom', 0.2, 8, 0.01, { unit: '×', log: true });
-  slider(s, 'camera.panX', 'Pan X', -1.5, 1.5, 0.005);
-  slider(s, 'camera.panY', 'Pan Y', -1.5, 1.5, 0.005);
-  slider(s, 'camera.fov', 'Field of view', 8, 90, 0.5, { unit: '°' });
-  info(s, () => 'Changing the field of view keeps the framing and changes only the perspective.', 'hint');
-  btn(s, 'Reset camera', resetCamera);
+  P = more(P, 'device', 'camera, position, details');
+  s = sec(P, null); cap(s, 'Camera');
+  slider(s, 'camera.yaw', 'Orbit', -180, 180, 0.5, { unit: '°' }); slider(s, 'camera.pitch', 'Height', -89, 89, 0.5, { unit: '°' }); slider(s, 'camera.roll', 'Roll', -180, 180, 0.5, { unit: '°' });
+  slider(s, 'camera.fov', 'Field of view', 8, 90, 0.5, { unit: '°' }); slider(s, 'camera.panX', 'Pan sideways', -1.5, 1.5, 0.005, { max: 200, min: -200 }); slider(s, 'camera.panY', 'Pan up', -1.5, 1.5, 0.005, { max: 200, min: -200 });
+  s = sec(P, null); cap(s, 'Position');
+  slider(s, 'device.posX', 'Move sideways', -2, 2, 0.01); slider(s, 'device.posY', 'Move up', -2, 2, 0.01); slider(s, 'device.scale', 'Scale', 0.2, 3, 0.01, { unit: '×', log: true });
+  s = sec(P, null); cap(s, 'Details'); ctrls.push({ el: s, when: () => !isPhoto() && type() !== 'browser', sync() {} });
+  slider(s, 'device.glare', 'Glass reflection', 0, 1.5, 0.01);
+  slider(s, 'device.grain', 'Metal texture', 0, 1.5, 0.01, { when: () => type() !== 'card' });
+  toggleCtl(s, 'device.island', 'Camera cutout', { when: () => !!HAS_NOTCH[type()] });
+  toggleCtl(s, 'device.statusBar', 'Status bar', { when: () => !!HAS_STATUS[type()] && state.device.orient !== 'landscape' });
+  seg(s, 'device.statusTone', null, [['dark', 'Dark text'], ['light', 'Light text']], { when: () => !!HAS_STATUS[type()] && state.device.statusBar && state.device.orient !== 'landscape' });
 
-  P = panels.light; s = sec(P, 'Lighting');
-  const chips = el('div', 'chips'); s.appendChild(chips);
-  const chipBtns = Object.entries(LIGHTS).map(([k, L]) => {
-    const b = el('button', 'chip', L.label); b.type = 'button';
-    b.addEventListener('click', () => { Object.assign(state.light, { preset: k, keyAz: L.key.az, keyEl: L.key.el, keyInt: L.key.int, keyColor: L.key.color }); applyState(); syncControls(); commit(); });
-    chips.appendChild(b); return [k, b];
+  /* ---- Scene ---- */
+  P = panes.scene; s = sec(P, null); cap(s, 'Backdrop');
+  const bt = el('div', 'tiles'); s.appendChild(bt); const setBg = (o) => { Object.assign(state.bg, o); applyState(); syncControls(); commit(); };
+  const tNone = tile(bt, 'No backdrop (transparent)', null, () => setBg({ mode: 'transparent' })); tNone.firstChild.classList.add('none');
+  const tCol = tile(bt, 'One colour', null, () => setBg({ mode: 'solid' })), tGrad = tile(bt, 'Two colours', null, () => setBg({ mode: state.bg.mode === 'radial' ? 'radial' : 'linear' }));
+  const gk = el('details', 'menu tilemenu'); gk.innerHTML = '<summary class="tile" title="Photo" aria-label="Photo backdrop"><span class="tpic"></span></summary><div class="menu-pop galpop"></div>'; bt.appendChild(gk);
+  const gkSum = gk.firstChild, gkPic = gkSum.firstChild, gkPop = gk.lastChild; gk.addEventListener('menu:beforeopen', () => {
+    const r = gk.getBoundingClientRect(), W = Math.min(340, innerWidth - 16), p = $('.insp').getBoundingClientRect(), left = p.left - W - 10; gkPop.style.width = W + 'px';
+    gkPop.style.left = (left >= 8 ? left : Math.max(8, Math.min(r.left, innerWidth - W - 8))) + 'px'; gkPop.style.top = clamp(r.top - 40, 8, innerHeight * 0.24 - 8) + 'px';
   });
-  ctrls.push({ el: chips, sync() { chipBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(state.light.preset === k))); } });
-  s = sec(P, 'Key light');
-  slider(s, 'light.keyAz', 'Direction', -180, 180, 1, { unit: '°' });
-  slider(s, 'light.keyEl', 'Height', 2, 89, 1, { unit: '°' });
-  slider(s, 'light.keyInt', 'Intensity', 0, 5, 0.01);
-  colorCtl(s, 'light.keyColor', 'Colour');
-  s = sec(P, 'Reflections');
-  slider(s, 'light.env', 'Environment', 0, 3, 0.01, { unit: '×' });
-  slider(s, 'light.envRot', 'Environment rotation', -180, 180, 1, { unit: '°' });
-  s = sec(P, 'Shadow');
-  toggleCtl(s, 'light.floor', 'Floor shadow');
-  slider(s, 'light.shadow', 'Opacity', 0, 1, 0.01, { when: () => state.light.floor });
-  slider(s, 'light.soft', 'Softness', 1, 30, 0.5, { when: () => state.light.floor });
-  toggleCtl(s, 'light.contact', 'Contact shadow', { when: () => state.light.floor });
+  const galItems = Object.entries(BG_GALLERY).map(([k, G]) => { const b = el('button', 'galitem'); b.type = 'button'; b.title = G.label; b.setAttribute('aria-label', G.label + ' backdrop'); b.appendChild(bgThumb('gallery', k, 240, 150)); b.addEventListener('click', () => { closeMenus(); setBg({ mode: 'image', gallery: k }); }); gkPop.appendChild(b); return [k, b]; });
+  const upl = el('button', 'galitem upload', svg24('<path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/>') + '<span>Upload yours</span>'); upl.type = 'button'; upl.addEventListener('click', () => { closeMenus(); $('#fileBg').click(); }); gkPop.prepend(upl);
+  const pkItems = Object.entries(BG_PRESETS).map(([k, B0]) => [k, tile(bt, B0.label, bgThumb('preset', k, 88, 88), () => setBg({ mode: 'preset', preset: k }))]);
+  let gkKey = '';
+  ctrls.push({ el: bt, sync() {
+    const b = state.bg, press = (t, on) => t.setAttribute('aria-pressed', String(on)); press(tNone, b.mode === 'transparent'); press(tCol, b.mode === 'solid'); press(tGrad, b.mode === 'linear' || b.mode === 'radial'); press(gkSum, b.mode === 'image');
+    tCol.firstChild.style.background = b.c1; tGrad.firstChild.style.background = b.mode === 'radial' ? `radial-gradient(${b.c1}, ${b.c2})` : `linear-gradient(${(180 - b.angle + 360) % 360}deg, ${b.c1}, ${b.c2})`;
+    pkItems.forEach(([k, t]) => press(t, b.mode === 'preset' && b.preset === k)); galItems.forEach(([k, t]) => t.setAttribute('aria-current', String(b.mode === 'image' && b.gallery === k)));
+    const m = b.gallery === 'upload' ? curMedia('bg') : null, g = m ? m.id : BG_GALLERY[b.gallery] ? b.gallery : 'sky'; if (g !== gkKey) { gkKey = g; gkPic.innerHTML = ''; if (m) { const i = new Image(); i.src = m.src; i.alt = ''; gkPic.appendChild(i); } else gkPic.appendChild(bgThumb('gallery', g, 88, 88)); }
+  } });
+  const isGrad = () => state.bg.mode === 'linear' || state.bg.mode === 'radial', hasImg = () => state.bg.mode === 'image' || state.bg.mode === 'preset';
+  colorCtl(s, 'bg.c1', 'Colour', { when: () => state.bg.mode === 'solid' || isGrad() }); colorCtl(s, 'bg.c2', 'Second colour', { when: isGrad });
+  s = sec(P, null); cap(s, 'Surface');
+  const st = el('div', 'tiles named'); s.appendChild(st); const surfT = Object.entries(SURFACES).filter(([k]) => isGL2 || SURFACES[k].rough === undefined).map(([k, S]) => [k, tile(st, S.label, surfacePic(k), () => setSurface(k), true)]);
+  ctrls.push({ el: st, sync() { const n = surfaceNow(); surfT.forEach(([k, t]) => t.setAttribute('aria-pressed', String(k === n))); } }); st.style.marginBottom = '6px';
+  slider(s, 'light.shadow', 'Shadow', 0, 1, 0.01, { when: () => surfaceNow() !== 'none' });
+  slider(s, 'surface.reflect', 'Reflection', 0, 2, 0.01, { when: surfaceOn });
+  P = more(P, 'scene', 'blur, shade, shadow edge');
+  s = sec(P, null); cap(s, 'Backdrop');
+  seg(s, 'bg.mode', null, [['linear', 'Straight'], ['radial', 'Round']], { when: isGrad }); slider(s, 'bg.angle', 'Angle', 0, 360, 1, { unit: '°', when: () => state.bg.mode === 'linear' });
+  slider(s, 'bg.blur', 'Blur', 0, 80, 0.5, { unit: 'px', when: hasImg }); slider(s, 'bg.dim', 'Darken', 0, 0.9, 0.01, { when: hasImg });
+  info(s, () => 'Transparent exports keep the shadow and glow. Use PNG, WebP or WebM.', 'hint', () => state.bg.mode === 'transparent'); info(s, () => 'One flat colour has nothing more to set.', 'hint', () => state.bg.mode === 'solid');
+  s = sec(P, null); cap(s, 'Shadow'); slider(s, 'light.soft', 'Softness', 1, 30, 0.5); toggleCtl(s, 'light.contact', 'Darker where it touches', { when: () => surfaceNow() === 'shadow' });
 
-  P = panels.lens; s = sec(P, null);
-  const blurOn = () => state.lens.mode !== 'none';
-  { const row = el('div', 'row inline pill'), b = el('button', 'switch'); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', 'Lens blur');
+  /* ---- Light ---- */
+  P = panes.light; s = sec(P, null); cap(s, 'Look');
+  const lt = el('div', 'tiles named'); s.appendChild(lt);
+  const looks = Object.entries(LIGHTS).map(([k, L]) => [k, tile(lt, L.label, lookBall(L), () => { Object.assign(state.light, { preset: k, keyAz: L.key.az, keyEl: L.key.el, keyInt: L.key.int, keyColor: L.key.color }); applyState(); syncControls(); commit(); }, true)]);
+  ctrls.push({ el: lt, sync() { looks.forEach(([k, t]) => t.setAttribute('aria-pressed', String(k === state.light.preset))); } });
+  s = sec(P, null); cap(s, 'Main light'); pad(s, 'light.keyAz', 'light.keyEl', [-180, 180], [2, 89], 'Where the main light comes from', 'from the front');
+  slider(s, 'light.keyInt', 'Brightness', 0, 5, 0.01);
+  s = sec(P, null); cap(s, 'Around it'); slider(s, 'light.env', 'Room light', 0, 3, 0.01); slider(s, 'light.screen', 'Screen light', 0, 5, 0.01, { when: () => isGL2 && !isPhoto() });
+  P = more(P, 'light', 'colour, room angle');
+  s = sec(P, null); colorCtl(s, 'light.keyColor', 'Light colour'); slider(s, 'light.envRot', 'Turn the room', -180, 180, 1, { unit: '°' });
+  info(s, () => 'Screen light is what the display throws on the keys, the metal and the table. Darken the room to see more of it.', 'hint', () => isGL2);
+
+  /* ---- Effects ---- */
+  P = panes.effects; s = sec(P, null);
+  const blurOn = () => state.lens.mode !== 'none', bm = (...m) => () => m.includes(state.lens.mode);
+  { const h = cap(s, 'Lens blur'), b = el('button', 'switch'); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', 'Lens blur'); h.appendChild(b);
     b.addEventListener('click', () => { if (blurOn()) { state.lens.last = state.lens.mode; edit('lens.mode', 'none'); } else edit('lens.mode', state.lens.last && state.lens.last !== 'none' ? state.lens.last : 'depth'); commit(); });
-    row.append(el('span', 'lbl', 'Lens blur'), b); s.appendChild(row);
-    ctrls.push({ el: row, sync() { b.setAttribute('aria-checked', String(blurOn())); } }); }
-  seg(s, 'lens.mode', null, [['depth', 'Depth'], ['tilt', 'Tilt-shift'], ['spot', 'Spot'], ['motion', 'Motion'], ['zoom', 'Zoom']], { when: blurOn });
-  const bm = (...m) => () => m.includes(state.lens.mode);
-  info(s, () => ({
-    none: 'Off. Switch on Lens blur to soften parts of the frame.',
-    depth: 'Real depth of field from the 3D scene: whatever sits off the focus distance goes soft.',
-    tilt: 'A sharp band across the frame with soft edges, like a tilt-shift lens.',
-    spot: 'A sharp spot with everything around it softened.',
-    motion: 'Streaks the whole frame in one direction.',
-    zoom: 'Streaks outward from a centre point, like a zoom burst.'
-  })[state.lens.mode], 'hint');
-  slider(s, 'lens.blur', 'Amount', 0, 48, 0.1, { unit: 'px', when: bm('depth', 'tilt', 'spot', 'motion', 'zoom') });
-  toggleCtl(s, 'lens.auto', 'Focus on device', { when: bm('depth') });
-  slider(s, 'lens.focus', 'Focus distance', 0.5, 30, 0.01, { when: bm('depth'), disabled: () => state.lens.auto });
-  const pick = btn(s, 'Pick focus point', () => setFocusPick(true)); ctrls.push({ el: pick, when: bm('depth'), sync() {} });
-  slider(s, 'lens.range', 'Sharp zone', 0, 2, 0.01, { when: bm('depth') });
+    ctrls.push({ el: h, sync() { b.setAttribute('aria-checked', String(blurOn())); } }); }
+  info(s, () => 'Softens whatever is off the focus point, like a real lens.', 'hint', () => !blurOn());
+  slider(s, 'lens.blur', 'Amount', 0, 48, 0.1, { unit: 'px', when: blurOn });
   slider(s, 'lens.falloff', 'Falloff', 0.05, 6, 0.01, { when: bm('depth') });
-  slider(s, 'lens.boost', 'Bokeh highlights', 0, 3, 0.01, { when: bm('depth') });
-  seg(s, 'lens.shape', 'Bokeh shape', [['circle', 'Round'], ['hex', 'Hexagon']], { when: bm('depth') });
-  slider(s, 'lens.tiltPos', 'Band position', 0, 1, 0.001, { when: bm('tilt') });
-  slider(s, 'lens.tiltWidth', 'Band width', 0, 1, 0.005, { when: bm('tilt') });
-  slider(s, 'lens.tiltFeather', 'Softness', 0, 1, 0.005, { when: bm('tilt') });
-  slider(s, 'lens.tiltAngle', 'Band angle', -90, 90, 0.5, { unit: '°', when: bm('tilt') });
-  slider(s, 'lens.radCX', 'Centre X', 0, 1, 0.001, { when: bm('spot', 'zoom') });
-  slider(s, 'lens.radCY', 'Centre Y', 0, 1, 0.001, { when: bm('spot', 'zoom') });
-  slider(s, 'lens.radSharp', 'Sharp radius', 0, 1, 0.005, { when: bm('spot', 'zoom') });
-  slider(s, 'lens.radFeather', 'Softness', 0, 1, 0.005, { when: bm('spot', 'zoom') });
-  slider(s, 'lens.dirAngle', 'Direction', -180, 180, 0.5, { unit: '°', when: bm('motion') });
-  info(s, () => 'Blur is measured at 1080 px tall, so exports at any size match the preview.', 'hint', bm('depth', 'tilt', 'spot', 'motion'));
+  const pickF = btn(s, 'Click a point to focus on', () => setFocusPick(true)); ctrls.push({ el: pickF, when: bm('depth'), sync() {} });
+  s = sec(P, null); const FAST = ['bloom', 'grain', 'vignette'];
+  cap(s, 'Finish', 'Reset', () => { FAST.forEach((k) => { state.fx[k] = 0; }); state.fx.list = state.fx.list.filter((e) => !FAST.includes(e.type)); applyState(); syncControls(); commit(); }, () => FAST.some((k) => state.fx[k] > 0));
+  slider(s, 'fx.bloom', 'Glow', 0, 2, 0.01); slider(s, 'fx.grain', 'Grain', 0, 1, 0.01); slider(s, 'fx.vignette', 'Vignette', 0, 1, 0.01);
 
-  P = panels.fx; s = sec(P, null);
-  const head = el('div', 'fxhead'); head.appendChild(el('span', 'lbl', 'Effects run in a fixed order, top to bottom.')); s.appendChild(head);
-  const addWrap = el('details', 'menu fxadd'); addWrap.innerHTML = '<summary class="ghost sm">Add effect</summary><div class="menu-pop"></div>'; head.appendChild(addWrap);
-  const addPop = addWrap.querySelector('.menu-pop');
-  Object.entries(EFFECTS).forEach(([k, E]) => {
-    const b = el('button', null, E.label); b.type = 'button';
-    b.addEventListener('click', () => {
-      closeMenus();
-      const F = state.fx; if (F.list.some((e) => e.type === k)) { const e = F.list.find((x) => x.type === k); e.on = true; }
-      else { F.list.push({ type: k, on: true }); Object.entries(E.init).forEach(([pk, pv]) => { if (!F[pk]) F[pk] = pv; }); }
-      applyState(); syncControls(); commit();
-    });
+  P = more(P, 'effects', 'colour, blur types, extras');
+  s = sec(P, null); cap(s, 'Colour', 'Reset', () => { Object.assign(state.fx, { exposure: 0, contrast: 0, saturation: 0, temp: 0, tint: 0, tone: 'soft' }); applyState(); syncControls(); commit(); }, () => ['exposure', 'contrast', 'saturation', 'temp', 'tint'].some((k) => state.fx[k] !== 0));
+  slider(s, 'fx.exposure', 'Exposure', -2, 2, 0.01); slider(s, 'fx.contrast', 'Contrast', -0.5, 0.8, 0.01); slider(s, 'fx.saturation', 'Saturation', -1, 1, 0.01); slider(s, 'fx.temp', 'Warmth', -1, 1, 0.01); slider(s, 'fx.tint', 'Tint', -1, 1, 0.01);
+  seg(s, 'fx.tone', null, [['soft', 'Soft highlights'], ['filmic', 'Filmic']]);
+  s = sec(P, null); cap(s, 'Blur type');
+  seg(s, 'lens.mode', null, [['depth', 'Depth'], ['tilt', 'Tilt'], ['spot', 'Spot'], ['motion', 'Move'], ['zoom', 'Zoom']]);
+  toggleCtl(s, 'lens.auto', 'Focus by itself', { when: bm('depth') });
+  slider(s, 'lens.focus', 'Focus distance', 0.5, 30, 0.01, { when: bm('depth'), disabled: () => state.lens.auto });
+  slider(s, 'lens.range', 'Sharp zone', 0, 2, 0.01, { when: bm('depth') }); slider(s, 'lens.boost', 'Bright highlights', 0, 3, 0.01, { when: bm('depth') });
+  seg(s, 'lens.shape', null, [['circle', 'Round highlights'], ['hex', 'Hexagons']], { when: bm('depth') });
+  slider(s, 'lens.tiltPos', 'Band position', 0, 1, 0.001, { when: bm('tilt') }); slider(s, 'lens.tiltWidth', 'Band width', 0, 1, 0.005, { when: bm('tilt') }); slider(s, 'lens.tiltFeather', 'Softness', 0, 1, 0.005, { when: bm('tilt') }); slider(s, 'lens.tiltAngle', 'Band angle', -90, 90, 0.5, { unit: '°', when: bm('tilt') });
+  slider(s, 'lens.radCX', 'Centre X', 0, 1, 0.001, { when: bm('spot', 'zoom') }); slider(s, 'lens.radCY', 'Centre Y', 0, 1, 0.001, { when: bm('spot', 'zoom') }); slider(s, 'lens.radSharp', 'Sharp radius', 0, 1, 0.005, { when: bm('spot', 'zoom') }); slider(s, 'lens.radFeather', 'Softness', 0, 1, 0.005, { when: bm('spot', 'zoom') });
+  slider(s, 'lens.dirAngle', 'Direction', -180, 180, 0.5, { unit: '°', when: bm('motion') });
+
+  s = sec(P, null); const fh = cap(s, 'Extras'), addWrap = el('details', 'menu fxadd'); addWrap.innerHTML = '<summary class="ghost sm">Add</summary><div class="menu-pop"></div>'; fh.appendChild(addWrap); const addPop = addWrap.querySelector('.menu-pop');
+  const EXTRA = Object.keys(EFFECTS).filter((k) => k !== 'colour');
+  EXTRA.forEach((k) => {
+    const b = el('button', null, EFFECTS[k].label); b.type = 'button';
+    b.addEventListener('click', () => { closeMenus(); const F = state.fx, e = F.list.find((x) => x.type === k); if (e) e.on = true; else F.list.push({ type: k, on: true }); Object.entries(EFFECTS[k].init).forEach(([pk, pv]) => { if (!F[pk]) F[pk] = pv; }); applyState(); syncControls(); commit(); });
     addPop.appendChild(b); ctrls.push({ el: b, sync() { b.disabled = state.fx.list.some((e) => e.type === k); } });
   });
-  info(s, () => (state.fx.list.length ? '' : 'No effects yet. Add one to shape the look.'), 'hint', () => !state.fx.list.length);
+  info(s, () => 'Sharpen, colour fringing, fisheye, pixel grid, light leak and matte fade.', 'hint', () => !state.fx.list.some((e) => e.type !== 'colour'));
   const FX_UI = {
-    colour(c) {
-      slider(c, 'fx.exposure', 'Exposure', -2, 2, 0.01, { unit: 'EV' }); slider(c, 'fx.contrast', 'Contrast', -0.5, 0.8, 0.01);
-      slider(c, 'fx.saturation', 'Saturation', -1, 1, 0.01); slider(c, 'fx.temp', 'Temperature', -1, 1, 0.01); slider(c, 'fx.tint', 'Tint', -1, 1, 0.01);
-      seg(c, 'fx.tone', 'Tone curve', [['soft', 'Soft'], ['filmic', 'Filmic']]);
-    },
-    bloom(c) { slider(c, 'fx.bloom', 'Intensity', 0, 2, 0.01); slider(c, 'fx.bloomTh', 'Threshold', 0, 1.5, 0.01); slider(c, 'fx.bloomRad', 'Radius', 0.2, 4, 0.01); },
+    bloom(c) { slider(c, 'fx.bloomTh', 'Glow from', 0, 1.5, 0.01); slider(c, 'fx.bloomRad', 'Radius', 0.2, 4, 0.01); },
     sharpen(c) { slider(c, 'fx.sharpen', 'Amount', 0, 1, 0.01); slider(c, 'fx.sharpenRad', 'Radius', 0.5, 3, 0.01, { unit: 'px' }); },
-    grain(c) { slider(c, 'fx.grain', 'Amount', 0, 1, 0.01); slider(c, 'fx.grainSize', 'Size', 1, 4, 0.05, { unit: 'px' }); },
-    vignette(c) { slider(c, 'fx.vignette', 'Amount', 0, 1, 0.01); slider(c, 'fx.vignetteSoft', 'Softness', 0, 1, 0.01); },
-    ca(c) { slider(c, 'fx.ca', 'Amount', 0, 1, 0.01); },
-    fisheye(c) { slider(c, 'fx.fisheye', 'Bulge', -0.6, 1, 0.01); },
+    grain(c) { slider(c, 'fx.grainSize', 'Size', 1, 4, 0.05, { unit: 'px' }); }, vignette(c) { slider(c, 'fx.vignetteSoft', 'Softness', 0, 1, 0.01); },
+    ca(c) { slider(c, 'fx.ca', 'Amount', 0, 1, 0.01); }, fisheye(c) { slider(c, 'fx.fisheye', 'Bulge', -0.6, 1, 0.01); },
     pixel(c) { slider(c, 'fx.pixel', 'Strength', 0, 1, 0.01); slider(c, 'fx.pixelSize', 'Pixel size', 2, 14, 0.1, { unit: 'px' }); },
-    leak(c) { slider(c, 'fx.leak', 'Strength', 0, 1, 0.01); slider(c, 'fx.leakAngle', 'Direction', -180, 180, 1, { unit: '°' }); colorCtl(c, 'fx.leakColor', 'Colour'); },
-    fade(c) { slider(c, 'fx.fade', 'Amount', 0, 1, 0.01); }
+    leak(c) { slider(c, 'fx.leak', 'Strength', 0, 1, 0.01); slider(c, 'fx.leakAngle', 'Direction', -180, 180, 1, { unit: '°' }); colorCtl(c, 'fx.leakColor', 'Colour'); }, fade(c) { slider(c, 'fx.fade', 'Amount', 0, 1, 0.01); }
   };
-  Object.keys(EFFECTS).forEach((k) => {
-    const card = el('div', 'fxcard'), top = el('div', 'fxtop');
-    const name = el('span', 'fxname', EFFECTS[k].label);
-    const eye = el('button', 'fxeye'); eye.type = 'button'; eye.setAttribute('aria-label', 'Show ' + EFFECTS[k].label);
-    eye.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-    const rmv = el('button', 'fxrm'); rmv.type = 'button'; rmv.setAttribute('aria-label', 'Remove ' + EFFECTS[k].label);
-    rmv.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>';
+  EXTRA.forEach((k) => {
+    const card = el('div', 'fxcard'), top = el('div', 'fxtop'), eye = el('button', 'fxeye', svg24('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>')), rmv = el('button', 'fxrm', svg24('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'));
+    eye.type = rmv.type = 'button'; eye.setAttribute('aria-label', 'Show ' + EFFECTS[k].label); rmv.setAttribute('aria-label', 'Remove ' + EFFECTS[k].label);
     eye.addEventListener('click', () => { const e = state.fx.list.find((x) => x.type === k); if (e) { e.on = !e.on; applyState(); syncControls(); commit(); } });
-    rmv.addEventListener('click', () => { state.fx.list = state.fx.list.filter((x) => x.type !== k); applyState(); syncControls(); commit(); });
-    top.append(name, eye, rmv); card.appendChild(top);
-    const body = el('div', 'fxbody'); card.appendChild(body); FX_UI[k](body);
-    s.appendChild(card);
-    ctrls.push({ el: card, when: () => state.fx.list.some((e) => e.type === k), sync() {
-      const e = state.fx.list.find((x) => x.type === k), shown = !!(e && e.on);
-      eye.setAttribute('aria-pressed', String(shown)); card.classList.toggle('off', !shown);
-      card.style.order = String(state.fx.list.findIndex((x) => x.type === k));
-    } });
+    rmv.addEventListener('click', () => { state.fx.list = state.fx.list.filter((x) => x.type !== k); state.fx[k] = 0; applyState(); syncControls(); commit(); });
+    top.append(el('span', 'fxname', EFFECTS[k].label), eye, rmv); const body = el('div', 'fxbody'); card.append(top, body); FX_UI[k](body); s.appendChild(card);
+    ctrls.push({ el: card, when: () => state.fx.list.some((e) => e.type === k), sync() { const e = state.fx.list.find((x) => x.type === k), shown = !!(e && e.on); eye.setAttribute('aria-pressed', String(shown)); card.classList.toggle('off', !shown); } });
   });
+  showPane(paneNow);
 
-  P = panels.bg; s = sec(P, 'Background');
-  selectCtl(s, 'bg.mode', 'Background', [['preset', 'Preset'], ['image', 'Image'], ['linear', 'Linear'], ['radial', 'Radial'], ['solid', 'Solid'], ['transparent', 'None']]);
-  // gradient preset picker
-  const pk = el('details', 'menu pickrow'); pk.innerHTML = '<summary><span class="lbl">Bg preset</span><span class="pickval"></span></summary><div class="menu-pop pickpop"></div>';
-  s.appendChild(pk); const pkVal = pk.querySelector('.pickval'), pkPop = pk.querySelector('.pickpop');
-  const pkItems = Object.entries(BG_PRESETS).map(([k, P0]) => {
-    const b = el('button', 'pickitem'); b.type = 'button'; b.append(el('span', null, P0.label));
-    const sw = bgThumb('preset', k, 44, 44); sw.className = 'sw'; b.appendChild(sw);
-    b.addEventListener('click', () => { closeMenus(); state.bg.preset = k; applyState(); syncControls(); commit(); }); pkPop.appendChild(b); return [k, b];
-  });
-  ctrls.push({ el: pk, when: () => state.bg.mode === 'preset', sync() {
-    pkVal.innerHTML = ''; pkVal.append(el('span', null, BG_PRESETS[state.bg.preset].label)); const t = bgThumb('preset', state.bg.preset, 36, 36); t.className = 'sw'; pkVal.appendChild(t);
-    pkItems.forEach(([k, b]) => b.setAttribute('aria-current', String(k === state.bg.preset)));
-  } });
-  // image gallery picker
-  const gk = el('details', 'menu pickrow'); gk.innerHTML = '<summary><span class="lbl">Bg image</span><span class="pickval"></span></summary><div class="menu-pop galpop"></div>';
-  s.appendChild(gk); const gkVal = gk.querySelector('.pickval'), gkPop = gk.querySelector('.galpop');
-  const galItems = Object.entries(BG_GALLERY).map(([k, G]) => {
-    const b = el('button', 'galitem'); b.type = 'button'; b.title = G.label; b.setAttribute('aria-label', G.label + ' background');
-    b.appendChild(bgThumb('gallery', k, 240, 150));
-    b.addEventListener('click', () => { closeMenus(); state.bg.gallery = k; applyState(); syncControls(); commit(); }); gkPop.appendChild(b); return [k, b];
-  });
-  const upl = el('button', 'galitem upload', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Upload</span>'); upl.type = 'button';
-  upl.addEventListener('click', () => { closeMenus(); $('#fileBg').click(); }); gkPop.appendChild(upl);
-  // the gallery opens beside the panel, outside its scroll area
-  const placeGallery = () => {
-    const r = gk.querySelector('summary').getBoundingClientRect(), W = Math.min(340, innerWidth - 16);
-    gkPop.style.width = W + 'px';
-    const left = r.left - W - 12 >= 8 ? r.left - W - 12 : Math.max(8, Math.min(r.left, innerWidth - W - 8));
-    const H = innerHeight * 0.76;
-    gkPop.style.left = left + 'px'; gkPop.style.top = clamp(r.top - 40, 8, innerHeight - H - 8) + 'px';
-  };
-  gk.addEventListener('menu:beforeopen', placeGallery);
-  ctrls.push({ el: gk, when: () => state.bg.mode === 'image', sync() {
-    const g = state.bg.gallery; gkVal.innerHTML = '';
-    if (g === 'upload') { const m = curMedia('bg'); gkVal.append(el('span', null, m ? escapeHTML(m.name) : 'Upload')); }
-    else { const t = bgThumb('gallery', g, 36, 36); t.className = 'sw'; gkVal.append(t, el('span', null, BG_GALLERY[g].label)); }
-    galItems.forEach(([k, b]) => b.setAttribute('aria-current', String(k === g)));
-  } });
-  const isGrad = () => state.bg.mode === 'linear' || state.bg.mode === 'radial';
-  colorCtl(s, 'bg.c1', 'Colour', { when: () => state.bg.mode === 'solid' });
-  colorCtl(s, 'bg.c1', 'Start', { when: isGrad });
-  colorCtl(s, 'bg.c2', 'End', { when: isGrad });
-  slider(s, 'bg.angle', 'Angle', 0, 360, 1, { unit: '°', when: () => state.bg.mode === 'linear' });
-  slider(s, 'bg.blur', 'Bg blur', 0, 80, 0.5, { unit: 'px', when: () => state.bg.mode === 'image' || state.bg.mode === 'preset' });
-  slider(s, 'bg.dim', 'Darken', 0, 0.9, 0.01, { when: () => state.bg.mode === 'image' || state.bg.mode === 'preset' });
-  info(s, () => 'Transparent exports keep the shadow and glow. Use PNG, WebP or WebM.', 'hint', () => state.bg.mode === 'transparent');
-
-  P = panels.out; s = sec(P, null);
+  /* ---- Export ---- */
+  P = $('#exportPanel'); s = sec(P, null);
   const kindSeg = el('div', 'seg big'); kindSeg.setAttribute('role', 'group'); kindSeg.setAttribute('aria-label', 'Export type');
   [['image', 'Image', '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/>'],
    ['video', 'Video', '<rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M3.5 7 6 4h14.5l-2.5 3M9 4l-2.5 3M14 4l-2.5 3"/>']].forEach(([v, t, ic]) => {
@@ -2818,7 +3284,8 @@ function buildInspector() {
   s.appendChild(kindSeg);
   const isImg = () => state.out.kind === 'image', isVid = () => state.out.kind === 'video';
   selectCtl(s, 'out.format', 'Format', [['png', 'PNG, lossless with transparency'], ['jpeg', 'JPG, smallest file'], ['webp', 'WebP, modern and small']], { when: isImg, stack: true });
-  toggleCtl(s, 'out.transparent', 'Transparent background', { when: () => !(isImg() && state.out.format === 'jpeg') });
+  selectCtl(s, 'out.vformat', 'Format', [['mp4', 'MP4, for Instagram, X and sharing'], ['webm', 'WebM, for websites']], { when: () => isVid() && mp4OK !== false, stack: true });
+  toggleCtl(s, 'out.transparent', 'Transparent background', { when: () => (isImg() ? state.out.format !== 'jpeg' : state.out.vformat === 'webm') });
   seg(s, 'out.orient', 'Orientation', [['landscape', 'Landscape'], ['square', 'Square'], ['portrait', 'Portrait']], { after: () => { setSize(firstSize()); } });
   const srow = el('div', 'row'), slab_ = el('label', 'lbl', 'Size'), ssel = el('select', 'wide'); ssel.id = 'sizeSel'; slab_.htmlFor = 'sizeSel';
   srow.append(slab_, ssel); s.appendChild(srow); let sizeKey = '';
@@ -2852,7 +3319,7 @@ function buildInspector() {
   }, 'hint', isVid);
   s = sec(P, 'Preview');
   seg(s, 'out.preview', 'Preview sharpness', [['auto', 'Standard'], ['high', 'High'], ['max', 'Maximum']]);
-  info(s, () => `Preview renders at ${renderer.domElement.width} × ${renderer.domElement.height} px with 4× multisampling and ${MAX_ANISO}× texture filtering.`, 'hint');
+  info(s, () => `Drawn at ${renderer.domElement.width} × ${renderer.domElement.height} px. Edges clean themselves up a moment after you stop moving, and exports are always drawn that way.`, 'hint');
 
   // frame shape in the top bar
   const fs = $('#frameSel');
@@ -2945,14 +3412,15 @@ function outputSize() {
 const VQ = { low: [0.12, 'Smallest file.'], med: [0.25, 'Balanced quality and size.'], high: [0.45, 'Sharper detail, larger file.'], ultra: [0.8, 'Near-lossless, very large file.'] };
 const FMT = { png: ['PNG', 'Lossless. Supports transparency.'], jpeg: ['JPG', 'Smallest file. No transparency.'], webp: ['WebP', 'Modern and small. Supports transparency.'] };
 function videoBitrate(w, h) { const o = state.out; return clamp(Math.round(w * h * o.fps * VQ[o.vq][0]), 1e6, 120e6); }
+const CUT = ' You get the device and its soft shadow, without the backdrop or table.';
 function outInfo() {
   if (!inst) return '';
   const { w, h, limited } = outputSize(), o = state.out;
   let t;
   if (o.kind === 'video') {
-    t = `<div class="outbig"><strong>${w} × ${h}</strong><span>${o.fps} fps, about ${Math.round(videoBitrate(w, h) / 1e6)} Mbps</span></div><p>${VQ[o.vq][1]}${o.mblur !== 'off' ? ' Motion blur blends several sub-frames per frame, so exporting takes longer.' : ''}${o.transparent ? ' Transparent video depends on browser support.' : ''}</p>`;
+    t = `<div class="outbig"><strong>${w} × ${h}</strong><span>${o.fps} fps, about ${Math.round(videoBitrate(w, h) / 1e6)} Mbps</span></div><p>${VQ[o.vq][1]}${o.mblur !== 'off' ? ' Motion blur blends several sub-frames per frame, so exporting takes longer.' : ''}${o.transparent && o.vformat === 'webm' ? CUT : ''}</p>`;
   } else {
-    t = `<div class="outbig"><strong>${w} × ${h}</strong><span>${FMT[o.format][0]}</span></div><p>${FMT[o.format][1]}${o.size === 'native' ? ' Sized so every pixel of your screen image lands on its own output pixel.' : ''}</p>`;
+    t = `<div class="outbig"><strong>${w} × ${h}</strong><span>${FMT[o.format][0]}</span></div><p>${FMT[o.format][1]}${o.size === 'native' ? ' Sized so every pixel of your screen image lands on its own output pixel.' : ''}${o.transparent && o.format !== 'jpeg' ? CUT : ''}</p>`;
   }
   if (limited) t += `<p>Capped by this device's graphics limits.</p>`;
   return t;
@@ -2963,30 +3431,37 @@ function setFocusPick(on) { focusPick = on; $('#focusPick').setAttribute('aria-p
 function resetCamera() { const P = DEVICES[state.device.type].pose; Object.assign(state.camera, clone(DEFAULTS.camera), { pitch: P.pitch, yaw: P.yaw }); applyState(); syncControls(); commit(); }
 function liveSet(p, v) { setPath(state, p, v); if (ANIM.includes(p)) keyEdit(p, v); }
 const pointers = new Map(); let drag = null, pinch = null;
+function ndcAt(x, y) { const r = canvas.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2]; }
+// zoom so that whatever is under (nx, ny) stays there; near the whole view it eases back to a centred frame
+function zoomAbout(z, nx, ny, z0, px0, py0, mx = 0, my = 0) {
+  const k = z / z0, pm = Math.max(1.5, z * 1.35), hold = z > 1.02 || Math.abs(px0) + Math.abs(py0) > 0.02;
+  const px = hold ? nx + mx - (nx - px0) * k : px0 + mx, py = hold ? ny + my - (ny - py0) * k : py0 + my;
+  liveSet('camera.zoom', +z.toFixed(4)); liveSet('camera.panX', clamp(px, -pm, pm)); liveSet('camera.panY', clamp(py, -pm, pm));
+}
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (focusPick) { pickFocus(e); return; }
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
-    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: state.camera.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, px: state.camera.panX, py: state.camera.panY }; drag = null; return;
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: state.camera.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, px: state.camera.panX, py: state.camera.panY }; [pinch.nx, pinch.ny] = ndcAt(pinch.mx, pinch.my); drag = null; return;
   }
   if (spaceDown) spaceUsed = true;
   drag = { mode: e.button === 2 || e.button === 1 || spaceDown ? 'pan' : (e.altKey ? (dragMode === 'camera' ? 'device' : 'camera') : dragMode), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, axis: null };
+  if (e.button === 0 && !spaceDown && gripHit(e)) { setPlaying(false); startGrip(e); return; }
   if (drag.mode === 'device' && dragMode === 'device') { const h = gizmoHit(e); if (h) startGizmo(e, h); }
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (!pointers.has(e.pointerId)) { if (e.pointerType !== 'touch') gizmoHover(e); return; } pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!pointers.has(e.pointerId)) { if (e.pointerType !== 'touch' && !gripHover(e)) gizmoHover(e); return; } pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    liveSet('camera.zoom', clamp(pinch.zoom * d / Math.max(pinch.d, 1), 0.2, 8));
-    liveSet('camera.panX', pinch.px + ((a.x + b.x) / 2 - pinch.mx) / cssW * 2);
-    liveSet('camera.panY', pinch.py - ((a.y + b.y) / 2 - pinch.my) / cssH * 2);
+    zoomAbout(clamp(pinch.zoom * d / Math.max(pinch.d, 1), 0.2, ZOOM_MAX), pinch.nx, pinch.ny, pinch.zoom, pinch.px, pinch.py, ((a.x + b.x) / 2 - pinch.mx) / cssW * 2, -((a.y + b.y) / 2 - pinch.my) / cssH * 2);
     applyState(); syncControls(); return;
   }
   if (!drag) return;
   markInteract();
   if (drag.mode === 'gz') { drag.moved = true; gizmoDrag(e); return; }
+  if (drag.mode === 'grip') { drag.moved = true; dragGrip(e); return; }
   let dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   // Shift locks the drag to whichever axis you moved along first
   if (e.shiftKey && drag.mode !== 'pan') {
@@ -2997,20 +3472,20 @@ canvas.addEventListener('pointermove', (e) => {
   const c = state.camera, d = state.device;
   if (drag.mode === 'camera') { liveSet('camera.yaw', wrap180(c.yaw - dx * 0.35)); liveSet('camera.pitch', clamp(c.pitch + dy * 0.25, -89, 89)); }
   else if (drag.mode === 'device') { liveSet('device.rotY', wrap180(d.rotY + dx * 0.4)); liveSet('device.rotX', wrap180(d.rotX + dy * 0.4)); }
-  else { liveSet('camera.panX', clamp(c.panX + dx / cssW * 2, -1.5, 1.5)); liveSet('camera.panY', clamp(c.panY - dy / cssH * 2, -1.5, 1.5)); }
+  else { const pm = panMax(); liveSet('camera.panX', clamp(c.panX + dx / cssW * 2, -pm, pm)); liveSet('camera.panY', clamp(c.panY - dy / cssH * 2, -pm, pm)); }
   applyState(); syncControls();
 });
 function endPointer(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2 && pinch) { pinch = null; commit(); }
   if (drag && drag.moved) commit();
-  if (!pointers.size) { if (drag && drag.mode === 'gz') { gz.hover = null; canvas.style.cursor = ''; drawGizmo(); } drag = null; }
+  if (!pointers.size) { if (lg.drag) { lg.drag = null; lg.hot = false; canvas.style.cursor = ''; drawGrip(); } if (drag && drag.mode === 'gz') { gz.hover = null; canvas.style.cursor = ''; drawGizmo(); } drag = null; }
 }
 canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
 let wheelTimer = 0, lastWheel = -1e9;
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault(); markInteract(); lastWheel = performance.now();
-  liveSet('camera.zoom', clamp(state.camera.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), 0.2, 8));
+  { const c = state.camera; zoomAbout(clamp(c.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), 0.2, ZOOM_MAX), ...ndcAt(e.clientX, e.clientY), c.zoom, c.panX, c.panY); }
   applyState(); syncControls(); clearTimeout(wheelTimer); wheelTimer = setTimeout(commit, 300);
 }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (!focusPick) resetCamera(); });
@@ -3137,9 +3612,58 @@ function setRotation(q) {
   applyState(); syncControls();
 }
 
+/* Lid grip. A bar rides on the free edge of a laptop's lid (or a foldable's half): drag it and the lid follows
+   your pointer, with the opening angle beside it. Hold Shift for 5° steps. */
+const lg = { svg: document.createElementNS(SVGNS, 'svg'), on: false, hot: false, drag: null, tip: store.get('diora.gripUsed') !== '1' };
+lg.svg.setAttribute('class', 'grip'); lg.svg.setAttribute('aria-hidden', 'true');
+lg.svg.innerHTML = '<path class="gline halo"/><path class="gline bar"/><g class="gtip"><rect rx="7" height="24"/><text y="16" text-anchor="middle"></text></g>';
+frame.appendChild(lg.svg);
+const [gHalo, gBar, gTip] = [...lg.svg.children], gRect = gTip.firstChild, gText = gTip.lastChild;
+// where the grip sits on screen at an opening angle: both ends and the middle, in css px
+function gripAt(a) {
+  const h = inst.hinge, m = inst.model.matrixWorld, c = h.at(a, new T.Vector3()).applyMatrix4(m), d = h.dir.clone().multiplyScalar(h.half * m.getMaxScaleOnAxis()).applyQuaternion(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m)));
+  return { p: gzScreen(c.clone().sub(d)), q: gzScreen(c.clone().add(d)), m: gzScreen(c) };
+}
+function drawGrip() {
+  const show = !!(inst && inst.hinge) && !playing && !preview && !exporting && !photoEdit;
+  lg.on = show; lg.svg.style.display = show ? '' : 'none'; if (!show) return;
+  const a = getPath(state, inst.hinge.path), g = gripAt(a); lg.g = g;
+  lg.svg.setAttribute('viewBox', `0 0 ${cssW} ${cssH}`); lg.svg.classList.toggle('hot', lg.hot || !!lg.drag); lg.svg.classList.toggle('drag', !!lg.drag);
+  const d = `M${f1(g.p[0])} ${f1(g.p[1])}L${f1(g.q[0])} ${f1(g.q[1])}`; gHalo.setAttribute('d', d); gBar.setAttribute('d', d);
+  const say = lg.hot || lg.drag, txt = say ? Math.round(a) + '°' : lg.tip ? (!inst.lid ? 'Drag to fold' : a < 45 ? 'Drag to open' : 'Drag the lid') : '';
+  gTip.style.display = txt ? '' : 'none'; if (!txt) return;
+  if (gText.textContent !== txt) gText.textContent = txt;
+  const w = txt.length * 7 + 18; gRect.setAttribute('width', w); gText.setAttribute('x', w / 2);
+  // the label sits on the side of the grip that points away from the device
+  const c = gzScreen(center.clone()), ux = g.m[0] - c[0], uy = g.m[1] - c[1], l = Math.hypot(ux, uy) || 1;
+  gTip.setAttribute('transform', `translate(${f1(clamp(g.m[0] + ux / l * 34 - w / 2, 4, cssW - w - 4))} ${f1(clamp(g.m[1] + uy / l * 30 - 12, 4, cssH - 28))})`);
+}
+function gripHit(e) {
+  if (!lg.on || !lg.g) return false;
+  const [x, y] = stagePoint(e); return segDist(x, y, lg.g.p, lg.g.q) < (e.pointerType === 'touch' ? 24 : 13);
+}
+function stagePoint(e) { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cssW, (e.clientY - r.top) / r.height * cssH]; }
+function startGrip(e) { const [x, y] = stagePoint(e), m = lg.g.m; drag.mode = 'grip'; lg.drag = { ox: x - m[0], oy: y - m[1] }; canvas.style.cursor = 'grabbing'; dirty = true; }
+function dragGrip(e) {
+  // the angle whose grip lands nearest the pointer, searched close to the current one so the lid never jumps
+  const h = inst.hinge, [x, y] = stagePoint(e), tx = x - lg.drag.ox, ty = y - lg.drag.oy, now = getPath(state, h.path);
+  const cost = (a) => { const m = gripAt(a).m; return Math.hypot(m[0] - tx, m[1] - ty); };
+  let best = now, bc = cost(now);
+  for (let k = -24; k <= 24; k++) { const a = clamp(now + k * 1.5, h.min, h.max), c = cost(a); if (c < bc) { bc = c; best = a; } }
+  for (let st = 0.75; st > 0.04; st /= 2) [-st, st].forEach((s) => { const a = clamp(best + s, h.min, h.max), c = cost(a); if (c < bc) { bc = c; best = a; } });
+  if (e.shiftKey) best = Math.round(best / 5) * 5;
+  if (best < 1.2) best = 0;
+  if (lg.tip) { lg.tip = false; store.set('diora.gripUsed', '1'); }
+  liveSet(h.path, +best.toFixed(1)); applyState(); syncControls();
+}
+function gripHover(e) {
+  const h = gripHit(e); if (h !== lg.hot) { lg.hot = h; drawGrip(); }
+  if (h) canvas.style.cursor = 'grab'; return h;
+}
+
 /* The rotation ball in the inspector: the device's three rings seen from the camera. Drag it to turn the device. */
 function rotBall(parent) {
-  const S = 128, cv = el('canvas', 'rball'); cv.width = cv.height = S * 2; cv.style.width = cv.style.height = S + 'px';
+  const S = 120, cv = el('canvas', 'rball'); cv.width = cv.height = S * 2; cv.style.width = cv.style.height = S + 'px';
   cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Rotation ball. Drag to turn the device, double-click to reset.');
   cv.title = 'Drag to turn the device. Hold Shift to turn on one axis. Double-click to reset.';
   parent.appendChild(cv);
@@ -3148,12 +3672,12 @@ function rotBall(parent) {
   function draw() {
     const qv = camera.getWorldQuaternion(new T.Quaternion()).invert().multiply(deviceRoot.quaternion);
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, S, S);
-    g.beginPath(); g.arc(cxy, cxy, r, 0, Math.PI * 2); g.fillStyle = css('--fill'); g.fill(); g.lineWidth = 1; g.strokeStyle = css('--line-strong'); g.stroke();
+    g.beginPath(); g.arc(cxy, cxy, r, 0, Math.PI * 2); g.fillStyle = css('--field'); g.fill(); g.lineWidth = 1; g.strokeStyle = css('--line-strong'); g.stroke();
     g.beginPath(); g.ellipse(cxy, cxy, r, r * 0.28, 0, 0, Math.PI * 2); g.strokeStyle = css('--line'); g.stroke();
     g.beginPath(); g.ellipse(cxy, cxy, r * 0.28, r, 0, 0, Math.PI * 2); g.stroke();
     const pt = (p) => [cxy + p.x * r, cxy - p.y * r, p.z];
     ['x', 'y', 'z'].forEach((k) => {
-      const [, u0, v0] = GZ_AX[k], u = u0.clone().applyQuaternion(qv), v = v0.clone().applyQuaternion(qv), col = css('--gz-' + k), N = 64;
+      const [, u0, v0] = GZ_AX[k], u = u0.clone().applyQuaternion(qv), v = v0.clone().applyQuaternion(qv), col = css('--axis-' + k), N = 64;
       for (let i = 0; i < N; i++) {
         const t0 = i / N * Math.PI * 2, t1 = (i + 1) / N * Math.PI * 2;
         const a = pt(u.clone().multiplyScalar(Math.cos(t0)).addScaledVector(v, Math.sin(t0))), b = pt(u.clone().multiplyScalar(Math.cos(t1)).addScaledVector(v, Math.sin(t1)));
@@ -3165,7 +3689,7 @@ function rotBall(parent) {
     // the screen's facing direction, and the device's top
     const n = pt(new T.Vector3(0, 0, 1).applyQuaternion(qv)), top = pt(new T.Vector3(0, 1, 0).applyQuaternion(qv));
     g.beginPath(); g.arc(top[0], top[1], 4, 0, Math.PI * 2); g.globalAlpha = top[2] >= 0 ? 1 : 0.4; g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.25; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.stroke();
-    g.beginPath(); g.arc(n[0], n[1], 6.5, 0, Math.PI * 2); g.globalAlpha = n[2] >= 0 ? 1 : 0.4; g.fillStyle = css('--pink'); g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.beginPath(); g.arc(n[0], n[1], 6.5, 0, Math.PI * 2); g.globalAlpha = n[2] >= 0 ? 1 : 0.4; g.fillStyle = css('--accent'); g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
     g.globalAlpha = 1;
   }
   cv.addEventListener('pointerdown', (e) => {
@@ -3192,7 +3716,7 @@ function angleField(parent, p, axis) {
   const kb = el('button', 'kbtn'); kb.type = 'button'; kb.setAttribute('aria-label', 'Keyframe Rotate ' + axis.toUpperCase());
   kb.title = 'Add or remove a keyframe for Rotate ' + axis.toUpperCase() + ' at the playhead';
   kb.addEventListener('click', () => toggleKey(p));
-  row.append(box, kb); parent.appendChild(row);
+  lab.after(kb); row.append(box); parent.appendChild(row);
   n.addEventListener('change', () => { const v = +n.value; if (isFinite(v)) { edit(p, wrap180(v)); commit(); } });
   lab.addEventListener('pointerdown', (e) => {
     e.preventDefault(); lab.setPointerCapture(e.pointerId); const x0 = e.clientX, v0 = getPath(state, p); let moved = false;
@@ -3239,16 +3763,17 @@ function applyTimeline(t) {
 const LABELS = { 'camera.yaw': 'Orbit Y', 'camera.pitch': 'Tilt X', 'camera.roll': 'Roll Z', 'camera.zoom': 'Zoom', 'camera.panX': 'Pan X', 'camera.panY': 'Pan Y', 'camera.fov': 'Field of view',
   'device.rotX': 'Rotate X', 'device.rotY': 'Rotate Y', 'device.rotZ': 'Rotate Z', 'device.posX': 'Move X', 'device.posY': 'Move Y', 'device.scale': 'Scale', 'device.lid': 'Lid angle', 'device.fold': 'Open angle',
   'device.scroll': 'Scroll', 'device.mediaX': 'Horizontal', 'lens.focus': 'Focus', 'lens.blur': 'Blur amount', 'lens.tiltPos': 'Band position', 'lens.radCX': 'Centre X', 'lens.radCY': 'Centre Y',
-  'lens.dirAngle': 'Direction', 'light.keyAz': 'Light direction', 'light.keyEl': 'Light height', 'light.keyInt': 'Light intensity', 'light.envRot': 'Environment' };
+  'lens.dirAngle': 'Direction', 'light.keyAz': 'Light direction', 'light.keyEl': 'Light height', 'light.keyInt': 'Light brightness', 'light.envRot': 'Room angle', 'light.screen': 'Screen light' };
 const TGROUPS = [['Camera', ANIM.filter((p) => p.startsWith('camera.'))], ['Mockup', ['device.rotX', 'device.rotY', 'device.rotZ', 'device.posX', 'device.posY', 'device.scale', 'device.lid', 'device.fold']],
   ['Screen', ['device.scroll', 'device.mediaX']], ['Blur', ANIM.filter((p) => p.startsWith('lens.'))], ['Light', ANIM.filter((p) => p.startsWith('light.'))]];
-let tlMode = store.get('diora.tlmode2') || 'simple';
+let tlMode = store.get('diora.tlmode3') || 'simple';
+// a narrow window has room for the plain strip only
+const narrow = matchMedia('(max-width: 860px)'), simpleTl = () => tlMode === 'simple' || narrow.matches;
 const tlOpen = {}; let selPaths = ANIM, rowEls = [];
 const head = $('#head'), lanes = $('#lanes');
 const fmtTime = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function tlRows() {
   const shots = shotsSorted().map((s) => ({ shot: s }));
-  if (tlMode === 'simple') return shots.length ? shots : [{ label: 'All keyframes', paths: ANIM, top: true }];
   const rows = shots.slice();
   TGROUPS.forEach(([g, ps]) => { rows.push({ label: g, paths: ps, group: g }); if (tlOpen[g]) ps.forEach((p) => rows.push({ label: LABELS[p] || p, paths: [p], sub: true })); });
   return rows;
@@ -3262,7 +3787,8 @@ function renderTimeline() {
   const D = state.tl.duration, names = $('#tlNames'), rows = $('#rows'); names.innerHTML = ''; rows.innerHTML = ''; rowEls = [];
   names.appendChild(el('div', 'tl-spacer'));
   const L = shotsSorted();
-  tlRows().forEach((r) => {
+  if (simpleTl()) renderStrip(L, rows, D);
+  else tlRows().forEach((r) => {
     if (r.shot) { renderShotRow(r.shot, L, names, rows, D); return; }
     const animated = r.paths.some((p) => state.tl.tracks[p]);
     const n = el('div', 'tname' + (r.sub ? ' sub' : '') + (animated ? ' anim' : ''));
@@ -3289,8 +3815,8 @@ function renderTimeline() {
     rows.appendChild(lr);
   });
   const add = el('button', 'addtrack', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add track'); add.type = 'button';
-  add.title = 'Add a shot after the last one'; add.addEventListener('click', addShot); names.appendChild(add);
-  rows.appendChild(el('div', 'lrow addrow'));
+  add.title = 'Add a shot after the last one'; add.addEventListener('click', addShot);
+  if (!simpleTl()) { names.appendChild(add); rows.appendChild(el('div', 'lrow addrow')); }
   const ruler = $('#ruler'); ruler.innerHTML = '';
   const vis = D / tlZoom, step = vis > 30 ? 5 : vis > 12 ? 2 : vis > 4 ? 1 : vis > 1.5 ? 0.5 : 0.1;
   for (let s = 0; s <= D + 1e-6; s += step) {
@@ -3301,8 +3827,8 @@ function renderTimeline() {
   $('#loopBtn').setAttribute('aria-pressed', String(state.tl.loop)); $('#autoBtn').setAttribute('aria-pressed', String(state.tl.autokey));
   $('#delKey').disabled = !selShot && (selTime == null || !timesFor(selPaths).some((t) => Math.abs(t - selTime) < 0.01));
   $('#delKey').textContent = selShot ? 'Delete shot' : 'Delete key';
-  document.querySelectorAll('#tlMode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === tlMode)));
-  $('#tl').classList.toggle('simple', tlMode === 'simple');
+  $('#tlMode').setAttribute('aria-pressed', String(tlMode === 'advanced'));
+  $('#tl').classList.toggle('simple', simpleTl());
   updateHead();
 }
 function updateHead() {
@@ -3310,6 +3836,28 @@ function updateHead() {
   if (!head.firstChild) head.appendChild(el('b')); head.firstChild.textContent = playT.toFixed(2);
   $('#timeRead').textContent = fmtTime(playT);
   rowEls.forEach(({ kb, paths }) => kb.setAttribute('aria-pressed', String(paths.some((p) => keyIndex(state.tl.tracks[p], playT) >= 0))));
+}
+// the everyday timeline: one strip with the shots end to end, or the keyframes, or a way to add some motion
+function renderStrip(L, rows, D) {
+  const lr = el('div', 'lrow strip'); rows.appendChild(lr);
+  if (!L.length) {
+    const ts = timesFor(ANIM);
+    if (!ts.length) { const b = el('button', 'nomotion', 'Add motion'); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); openMenu($('#motionMenu').parentElement, e.detail === 0); }); lr.appendChild(b); return; }
+    ts.forEach((t) => { const b = el('button', 'kf'); b.type = 'button'; b.style.left = (clamp(t / D, 0, 1) * 100) + '%'; b.title = `Keyframe, ${t.toFixed(2)} s`; b.setAttribute('aria-label', `Keyframe at ${t.toFixed(2)} seconds`); b.addEventListener('pointerdown', (e) => keyDrag(e, t, b, ANIM)); lr.appendChild(b); });
+    return;
+  }
+  L.forEach((s, i) => {
+    const clip = el('div', 'clip' + (s.id === selShot ? ' sel' : '')), hl = el('span', 'hdl l'), hr = el('span', 'hdl r'); clip.style.left = (s.t0 / D * 100) + '%'; clip.style.width = (s.dur / D * 100) + '%';
+    const x = el('button', 'trm', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'); x.type = 'button'; x.title = 'Remove ' + s.name; x.setAttribute('aria-label', x.title); x.addEventListener('pointerdown', (e) => e.stopPropagation()); x.addEventListener('click', () => deleteShot(s.id));
+    clip.append(hl, el('span', 'cname', escapeHTML(s.name)), el('span', 'tdur', s.dur.toFixed(1) + 's'), x, hr); clip.addEventListener('pointerdown', (e) => shotDrag(e, s, clip, e.target === hl ? 'l' : e.target === hr ? 'r' : 'm')); lr.appendChild(clip);
+    const nx = L[i + 1]; if (nx && Math.abs(nx.t0 - (s.t0 + s.dur)) < 0.06) lr.appendChild(joinBtn(s, nx, D));
+  });
+}
+function joinBtn(s, nx, D) {
+  const tb = el('button', 'trans' + (nx.link ? ' on' : ''), nx.link ? '<svg viewBox="0 0 24 24"><path d="M3 6l9 6-9 6zM21 6l-9 6 9 6z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 4v16"/></svg>');
+  tb.type = 'button'; tb.style.left = ((s.t0 + s.dur) / D * 100) + '%';
+  tb.title = nx.link ? `Smooth: ${nx.name} continues from where ${s.name} ends. Click for a cut.` : `Cut to ${nx.name}. Click to continue smoothly instead.`; tb.setAttribute('aria-label', tb.title);
+  tb.addEventListener('pointerdown', (e) => e.stopPropagation()); tb.addEventListener('click', () => { nx.link = !nx.link; commit(); renderTimeline(); applyTimeline(playT); syncControls(); }); return tb;
 }
 function renderShotRow(s, L, names, rows, D) {
   const n = el('div', 'tname shotname' + (s.id === selShot ? ' sel' : ''));
@@ -3331,18 +3879,12 @@ function renderShotRow(s, L, names, rows, D) {
   st.addEventListener('click', () => { selShot = s.id; setPlaying(false); seek(s.t0); renderTimeline(); });
   en.addEventListener('click', () => { selShot = s.id; setPlaying(false); seek(s.t0 + s.dur - 0.001); renderTimeline(); });
   const hl = el('span', 'hdl l'), hr = el('span', 'hdl r');
-  clip.append(hl, st, el('span', 'cname', escapeHTML(s.name)), en, hr);
+  clip.append(hl, el('span', 'cname', escapeHTML(s.name)), st, en, hr);
   clip.addEventListener('pointerdown', (e) => shotDrag(e, s, clip, e.target === hl ? 'l' : e.target === hr ? 'r' : 'm'));
   lr.appendChild(clip);
   const nx = L.find((x) => x.t0 > s.t0 + 1e-6);
   if (nx && Math.abs(nx.t0 - (s.t0 + s.dur)) < 0.06) {
-    const tb = el('button', 'trans' + (nx.link ? ' on' : ''), nx.link ? '<svg viewBox="0 0 24 24"><path d="M3 6l9 6-9 6zM21 6l-9 6 9 6z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 4v16"/></svg>');
-    tb.type = 'button'; tb.style.left = ((s.t0 + s.dur) / D * 100) + '%';
-    tb.title = nx.link ? `Smooth: ${nx.name} continues from where ${s.name} ends. Click for a cut.` : `Cut to ${nx.name}. Click to continue smoothly instead.`;
-    tb.setAttribute('aria-label', tb.title);
-    tb.addEventListener('pointerdown', (e) => e.stopPropagation());
-    tb.addEventListener('click', () => { nx.link = !nx.link; commit(); renderTimeline(); applyTimeline(playT); syncControls(); });
-    lr.appendChild(tb);
+    lr.appendChild(joinBtn(s, nx, D));
   }
   rows.appendChild(lr);
 }
@@ -3369,7 +3911,7 @@ function tFromX(clientX) { const r = $('#lane').getBoundingClientRect(); return 
 let tlZoom = 1;
 function setTlZoom(z, anchorX) {
   const L = $('#lanes'), before = anchorX != null ? (L.scrollLeft + anchorX) / Math.max(L.scrollWidth, 1) : null;
-  tlZoom = clamp(z, 1, 12); $('#lane').style.width = `calc(${(tlZoom * 100).toFixed(2)}% - 32px)`; $('#tlZoom').value = tlZoom;
+  tlZoom = clamp(z, 1, 12); $('#lane').style.width = `calc(${(tlZoom * 100).toFixed(2)}% - 48px)`; $('#tlZoom').value = tlZoom;
   if (before != null) L.scrollLeft = before * L.scrollWidth - anchorX;
   renderTimeline();
 }
@@ -3381,7 +3923,7 @@ $('#lanes').addEventListener('wheel', (e) => {
 }, { passive: false });
 function seek(t) { playT = clamp(t, 0, state.tl.duration); applyTimeline(playT); updateHead(); syncControls(); }
 lanes.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.kf')) return;
+  if (e.target.closest('.kf, .nomotion')) return;
   lanes.setPointerCapture(e.pointerId); setPlaying(false);
   const mv = (ev) => seek(tFromX(ev.clientX));
   mv(e);
@@ -3412,8 +3954,22 @@ function setPlaying(on) {
   playing = on; $('#playBtn').setAttribute('aria-pressed', String(on)); $('#playBtn').setAttribute('aria-label', on ? 'Pause' : 'Play');
   if (on && playT >= state.tl.duration - 1e-3) playT = 0;
 }
+// the pan that puts a point of the scene in the middle of the frame at a given zoom
+function aimAt(p, z) {
+  const c = Object.assign({}, state.camera); Object.assign(state.camera, { zoom: z, panX: 0, panY: 0 }); updateCamera(); camera.updateMatrixWorld(); const q = p.clone().project(camera);
+  Object.assign(state.camera, c); updateCamera(); camera.updateMatrixWorld(); return [-q.x, -q.y];
+}
 // each preset is a list of shots: [seconds, start overrides, end overrides, options]
 const MOTIONS = {
+  open: { label: 'Open with light', glyph: 'M4 18h16M7 18l9-12M10 9l-2-3M6 13l-3-1', when: (t) => hinged(t), make: (P, t) => {
+    // while it is shut the laptop is low and flat, so the camera starts a little lower and closer, aimed at the base
+    const near = { 'camera.zoom': P['camera.zoom'] * 1.16, 'camera.pitch': Math.max(P['camera.pitch'] - 5, 3), 'camera.yaw': P['camera.yaw'] - 9, 'camera.panY': P['camera.panY'] + 0.34 };
+    return [[3.6, Object.assign({}, shut(t), near), {}, { ease: 'smooth' }], [1.9, {}, { 'camera.yaw': P['camera.yaw'] + 5, 'camera.zoom': P['camera.zoom'] * 1.03 }, { link: true, ease: 'out' }]]; } },
+  pixels: { label: 'Pixels to product', glyph: 'M4 4h4v4H4zM10 4h4v4h-4zM4 10h4v4H4zM13 13h7v7h-7z', when: (t) => !DEVICES[t].photo && t !== 'browser', make: (P) => {
+    // start inside one spot of the screen, a little above its middle, and pull back to the whole device
+    const z = 64, [px, py] = inst && inst.screen ? aimAt(inst.screen.localToWorld(new T.Vector3(-inst.sw * 0.12, inst.sh * 0.17, 0)), z) : [0, 0];
+    return [[5, { 'camera.zoom': z, 'camera.panX': px, 'camera.panY': py }, {}, { ease: 'smooth' }], [1.2, {}, {}, { link: true }]]; } },
+  glide: { label: 'Close-up glide', glyph: 'M4 12h12M12 7l5 5-5 5M20 5v14', make: (P) => [[5, { 'camera.panX': P['camera.panX'] + 0.42, 'camera.yaw': P['camera.yaw'] - 7 }, { 'camera.panX': P['camera.panX'] - 0.42, 'camera.yaw': P['camera.yaw'] + 7 }, { ease: 'smooth' }]] },
   pan: { label: 'Pan left to right', glyph: 'M5 12h14M15 8l4 4-4 4', make: (P) => [[4, { 'camera.yaw': P['camera.yaw'] - 22 }, { 'camera.yaw': P['camera.yaw'] + 22 }]] },
   scan: { label: 'Scan top to bottom', glyph: 'M12 5v14M8 15l4 4 4-4', make: (P) => { const z = P['camera.zoom'] * 1.8; return [[4, { 'camera.zoom': z, 'camera.panY': -0.8 }, { 'camera.zoom': z, 'camera.panY': 0.8 }]]; } },
   rise: { label: 'Low-angle rise', glyph: 'M5 18c4-1 9-5 13-12M14 6h4v4', make: (P) => [[4, { 'camera.pitch': -16, 'camera.zoom': P['camera.zoom'] * 1.1 }, { 'camera.pitch': 9, 'camera.zoom': P['camera.zoom'] * 1.1 }]] },
@@ -3452,9 +4008,11 @@ function applyMotion(id) {
   if (M.scroll) { state.device.fit = 'crop'; const { iw, ih } = screenTexInfo(); if (iw / ih > inst.sw / inst.sh * 0.95) toast('Screen scroll moves through tall images. Upload a long screenshot to see it travel.', 4200); }
   if (M.lens === 'depth') Object.assign(state.lens, { mode: 'depth', auto: false });
   if (M.lens === 'tilt') state.lens.mode = 'tilt';
+  if (M.when && !M.when(state.device.type)) { toast('This move needs a laptop or a foldable.'); return; }
+  if (id === 'open' && playT > 0) seek(0);
   // an entrance or exit already on the timeline stays and re-wraps the new moves
   const P = wrapId('in') || wrapId('out') ? restPose() : poseNow();
-  state.tl.tracks = {}; state.shots = composeShots({ moves: buildShots(M.make(P), P) });
+  state.tl.tracks = {}; state.shots = composeShots({ moves: buildShots(M.make(P, state.device.type), P) });
   fitDuration(); selShot = null; selTime = null; playT = 0; applyTimeline(0); syncControls(); commit(); renderTimeline(); setPlaying(true);
 }
 
@@ -3555,7 +4113,7 @@ function endPreview() {
   applyTimeline(playT); applyState(); updateHead();
 }
 function previewShots(kind, id) {
-  if (kind === 'move') { const M = MOTIONS[id], P = restPose(); return buildShots(M.make(P), P); }
+  if (kind === 'move') { const M = MOTIONS[id], P = restPose(); return buildShots(M.make(P, state.device.type), P); }
   const rest = restPose(), L = shotsSorted(), mv = L.filter((x) => !x.role);
   if (kind === 'in') { const w = wrapShot('in', id, mv.length ? clone(shotStart(mv[0])) : rest); return [w, { id: 'ph', t0: w.dur, dur: 0.5, a: w.b, b: w.b, link: false }]; }
   const last = mv.length ? mv.reduce((a, x) => (x.t0 + x.dur >= a.t0 + a.dur ? x : a), mv[0]) : null;
@@ -3612,7 +4170,8 @@ window.addEventListener('paste', (e) => {
 });
 
 function setRenderSize(w, h) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); sizeTargets(w, h); aspectNow = w / h; updateCamera(); }
-function restoreRenderSize() { exporting = false; layout(); }
+function restoreRenderSize() { exporting = false; setSamples(4); layout(); }
+function setSamples(n) { if (isGL2 && RT.scene.samples !== n) { RT.scene.dispose(); RT.scene.samples = n; } }
 // inside a Claude artifact the host hands files to the viewer; everywhere else a plain link does it
 let hostDl = null;
 function hostDownloads() { if (!hostDl) hostDl = (window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null)).catch(() => null); return hostDl; }
@@ -3624,14 +4183,18 @@ async function download(blob, name) {
 }
 function fileBase() { return ($('#projName').value.trim() || 'mockup').replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase(); }
 async function runExport() { if (exporting) return; if (state.out.kind === 'video') await exportVideo(); else await exportImage(); }
+// see-through exports hold the device and its soft shadow; a marble table would come along as a disc
+function cutOut() { state.bg.mode = 'transparent'; state.surface.type = 'none'; }
 async function exportImage() {
   const o = state.out, { w, h } = outputSize(), type = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' }[o.format];
-  exporting = true; busy(true, `Rendering ${w} × ${h} px`, 0.3); await sleep(30);
-  const saved = JSON.stringify(state.bg);
-  if (o.transparent && o.format !== 'jpeg') state.bg.mode = 'transparent';
+  exporting = true; cancelExport = false; busy(true, `Rendering ${w} × ${h} px`, 0.1); await sleep(30);
+  const saved = JSON.stringify([state.bg, state.surface]);
+  if (o.transparent && o.format !== 'jpeg') cutOut();
   else if (o.format === 'jpeg' && state.bg.mode === 'transparent') { state.bg.mode = 'solid'; state.bg.c1 = '#ffffff'; }
   try {
-    setRenderSize(w, h); applyState(); renderer.shadowMap.needsUpdate = true; renderFrame();
+    if (w * h > 9e6 && SM.max) setSamples(0);   // the averaging does this job, and very large pictures need the memory
+    setRenderSize(w, h); applyState();
+    if (SM.max) { for (let k = 0; k < SM.max; k++) { if (cancelExport) { toast('Export cancelled.'); return; } addDrawing(k, SM.max); busy(true, null, 0.1 + 0.8 * (k + 1) / SM.max); await sleep(0); } showDrawings(1, 1); } else renderFrame();
     const blob = await new Promise((r) => canvas.toBlob(r, type, o.quality));
     if (!blob) throw new Error('blob');
     if (o.format === 'webp' && blob.type !== 'image/webp') toast('This browser cannot encode WebP, so the file was saved as PNG.', 4200);
@@ -3639,71 +4202,157 @@ async function exportImage() {
     download(blob, `${fileBase()}-${w}x${h}.${ext}`);
     toast(`Exported ${w} × ${h} ${ext.toUpperCase()}.`);
   } catch (e) { toast('Export failed. Try a smaller size.'); }
-  finally { state.bg = JSON.parse(saved); busy(false); restoreRenderSize(); applyState(); }
+  finally { [state.bg, state.surface] = JSON.parse(saved); busy(false); restoreRenderSize(); applyState(); }
+}
+/* Video, one exact frame at a time. A frame is drawn, handed to the browser's own encoder with its time stamped on it,
+   and only then is the next one drawn: a slow computer takes longer, but the film always runs at the right speed. The
+   encoded frames are packed into an MP4 (H.264) or WebM (VP9) file below, on this computer. */
+const VCODECS = { mp4: ['avc1.640034', 'avc1.640033', 'avc1.64002a', 'avc1.4d0033', 'avc1.42e033'], webm: ['vp09.00.51.08', 'vp09.00.41.08', 'vp8'] };
+async function videoConfig(kind, w, h, fps, bitrate) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+  for (const codec of VCODECS[kind]) {
+    const c = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' }; if (kind === 'mp4') c.avc = { format: 'avc' };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) { /* not a codec this browser knows */ }
+  }
+  return null;
+}
+let mp4OK = null;
+const checkMp4 = () => videoConfig('mp4', 1280, 720, 30, 4e6).then((c) => { mp4OK = !!c; if (!mp4OK && state.out.vformat === 'mp4') state.out.vformat = 'webm'; refreshInfo(); });
+
+// bytes are kept as a list of pieces and joined only by the Blob, so a long film is never copied around in memory
+const piece = (x) => (x.parts ? x : { parts: [x], len: x.length });
+const pack = (...k) => { const q = k.flat().map(piece); return { parts: q.flatMap((p) => p.parts), len: q.reduce((n, p) => n + p.len, 0) }; };
+const beBytes = (v, n) => { const o = new Uint8Array(n); for (let i = n - 1; i >= 0; i--) { o[i] = v % 256; v = Math.floor(v / 256); } return o; };
+const ascii = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0));
+// ISO colour numbers for what the encoder says it did
+const VCOL = { bt709: 1, smpte170m: 6, bt470bg: 5, 'iec61966-2-1': 13, rgb: 0, bt2020: 9, 'bt2020-ncl': 9 };
+const colourOf = (c) => (c && c.matrix ? { p: VCOL[c.primaries] ?? 1, t: VCOL[c.transfer] ?? 1, m: VCOL[c.matrix] ?? 1, full: !!c.fullRange } : { p: 1, t: 1, m: 1, full: false });
+
+// a see-through film carries a second picture with every frame, the mask, the way browsers expect it in WebM
+function webmFile({ w, h, fps, codec, chunks, mask, col }) {
+  const E = (id, ...k) => { const body = pack(...k), n = Math.ceil(Math.log2(id + 1) / 8), size = beBytes(body.len, 8); size[0] = 1; return pack(beBytes(id, n), size, body); };
+  const U = (id, v) => E(id, beBytes(v, Math.max(1, Math.ceil(Math.log2(v + 1) / 8)))), F = (id, v) => { const d = new DataView(new ArrayBuffer(8)); d.setFloat64(0, v); return E(id, new Uint8Array(d.buffer)); };
+  const ms = (c) => Math.round(c.t / 1000), groups = []; chunks.forEach((c) => { if (c.key || !groups.length) groups.push([]); groups[groups.length - 1].push(c); });
+  const info = E(0x1549A966, U(0x2AD7B1, 1000000), F(0x4489, chunks.length * 1000 / fps), E(0x4D80, ascii('Diora')), E(0x5741, ascii('Diora')));
+  const tracks = E(0x1654AE6B, E(0xAE, U(0xD7, 1), U(0x73C5, 1), U(0x83, 1), U(0x9C, 0), U(0x23E383, Math.round(1e9 / fps)), E(0x86, ascii(codec === 'vp8' ? 'V_VP8' : 'V_VP9')),
+    ...(mask ? [U(0x55EE, 1)] : []), E(0xE0, U(0xB0, w), U(0xBA, h), ...(mask ? [U(0x53C0, 1)] : []), E(0x55B0, U(0x55B1, col.m), U(0x55B9, col.full ? 2 : 1), U(0x55BA, col.t), U(0x55BB, col.p)))));
+  let at = info.len + tracks.len, no = 0; const cues = [], clusters = groups.map((g) => {
+    const t0 = ms(g[0]), k = E(0x1F43B675, U(0xE7, t0), ...g.map((c, i) => {
+      const dt = ms(c) - t0, m = mask && mask[no++]; if (!m) return E(0xA3, Uint8Array.of(0x81, dt >> 8 & 255, dt & 255, c.key ? 0x80 : 0), c.d);
+      return E(0xA0, E(0xA1, Uint8Array.of(0x81, dt >> 8 & 255, dt & 255, 0), c.d), ...(c.key ? [] : [E(0xFB, Uint8Array.of((ms(g[i - 1]) - ms(c)) & 255))]), E(0x75A1, E(0xA6, U(0xEE, 1), E(0xA5, m.d))));
+    }));
+    cues.push(E(0xBB, U(0xB3, t0), E(0xB7, U(0xF7, 1), U(0xF1, at)))); at += k.len; return k;
+  });
+  const head = E(0x1A45DFA3, U(0x4286, 1), U(0x42F7, 1), U(0x42F2, 4), U(0x42F3, 8), E(0x4282, ascii('webm')), U(0x4287, 4), U(0x4285, 2));
+  return new Blob(pack(head, E(0x18538067, info, tracks, ...clusters, E(0x1C53BB6B, ...cues))).parts, { type: 'video/webm' });
+}
+function mp4File({ w, h, fps, chunks, desc, col }) {
+  const box = (t, ...k) => { const b = pack(...k); return pack(beBytes(b.len + 8, 4), ascii(t), b); }, full = (t, v, f, ...k) => box(t, beBytes(v, 1), beBytes(f, 3), ...k), n4 = (v) => beBytes(v, 4), n2 = (v) => beBytes(v, 2), zero = (n) => new Uint8Array(n);
+  const N = chunks.length, scale = fps * 1000, step = 1000, dur = N * step, total = Math.round(N * 1000 / fps), unit = [n4(65536), n4(0), n4(0), n4(0), n4(65536), n4(0), n4(0), n4(0), n4(0x40000000)];
+  // encoders may hand frames over in decoding order; the difference to showing order goes into its own table
+  const pts = chunks.map((c) => Math.round(c.t * scale / 1e6)), late = Math.max(0, ...pts.map((p, i) => i * step - p)), offs = pts.map((p, i) => p - i * step + late), moved = offs.some((o) => o !== 0);
+  const keys = chunks.map((c, i) => (c.key ? i + 1 : 0)).filter(Boolean);
+  const entry = box('avc1', zero(6), n2(1), zero(16), n2(w), n2(h), n4(0x480000), n4(0x480000), n4(0), n2(1), zero(32), n2(24), n2(0xFFFF), box('avcC', desc), box('colr', ascii('nclx'), n2(col.p), n2(col.t), n2(col.m), Uint8Array.of(col.full ? 128 : 0)));
+  const moov = (offset) => box('moov',
+    full('mvhd', 0, 0, n4(0), n4(0), n4(1000), n4(total), n4(65536), n2(256), zero(10), ...unit, zero(24), n4(2)),
+    box('trak', full('tkhd', 0, 3, n4(0), n4(0), n4(1), n4(0), n4(total), zero(8), n2(0), n2(0), n2(0), n2(0), ...unit, n4(w * 65536), n4(h * 65536)),
+      box('edts', full('elst', 0, 0, n4(1), n4(total), n4(late), n2(1), n2(0))),
+      box('mdia', full('mdhd', 0, 0, n4(0), n4(0), n4(scale), n4(dur), n2(0x55C4), n2(0)), full('hdlr', 0, 0, n4(0), ascii('vide'), zero(12), ascii('Diora\0')),
+        box('minf', full('vmhd', 0, 1, zero(8)), box('dinf', full('dref', 0, 0, n4(1), full('url ', 0, 1))),
+          box('stbl', full('stsd', 0, 0, n4(1), entry), full('stts', 0, 0, n4(1), n4(N), n4(step)), full('stss', 0, 0, n4(keys.length), ...keys.map(n4)), ...(moved ? [full('ctts', 0, 0, n4(N), ...offs.flatMap((o) => [n4(1), n4(o)]))] : []),
+            full('stsc', 0, 0, n4(1), n4(1), n4(N), n4(1)), full('stsz', 0, 0, n4(0), n4(N), ...chunks.map((c) => n4(c.d.length))), full('stco', 0, 0, n4(1), n4(offset)))))));
+  const ftyp = box('ftyp', ascii('isom'), n4(512), ascii('isomiso2avc1mp41')), body = pack(...chunks.map((c) => c.d)), at = ftyp.len + moov(0).len + 8;
+  return new Blob(pack(ftyp, moov(at), box('mdat', body)).parts, { type: 'video/mp4' });
+}
+async function encodeFrames(kind, cfg, frames, draw, clear) {
+  const chunks = [], mask = [], fps = cfg.framerate; let desc = null, cs = null, fail = null;
+  const make = (to, c0) => { const e = new VideoEncoder({ error: (x) => { fail = x; }, output: (c, meta) => {
+    const d = new Uint8Array(c.byteLength); c.copyTo(d); to.push({ t: c.timestamp, key: c.type === 'key', d }); const k = meta && meta.decoderConfig; if (!k || to === mask) return;
+    if (k.description && !desc) desc = ArrayBuffer.isView(k.description) ? new Uint8Array(k.description.buffer.slice(k.description.byteOffset, k.description.byteOffset + k.description.byteLength)) : new Uint8Array(k.description.slice(0)); cs = k.colorSpace || cs;
+  } }); e.configure(c0); return e; };
+  const encs = [make(chunks, cfg)]; if (clear) encs.push(make(mask, { ...cfg, bitrate: Math.round(cfg.bitrate / 2) }));
+  for (let i = 0; i < frames && !cancelExport && !fail; i++) {
+    await draw(i);
+    encs.forEach((e, k) => { if (clear) showDrawings(1, 1, 0, k + 1); const f = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps), alpha: 'discard' }); e.encode(f, { keyFrame: i % (fps * 2) === 0 }); f.close(); });
+    busy(true, null, (i + 1) / frames); do await sleep(0); while (encs.some((e) => e.encodeQueueSize > 3) && !fail && !cancelExport);
+  }
+  if (cancelExport && !fail) { encs.forEach((e) => e.close()); return null; }
+  if (!fail) await Promise.all(encs.map((e) => e.flush())); if (fail) throw fail; encs.forEach((e) => e.close());
+  const o = { w: cfg.width, h: cfg.height, fps, codec: cfg.codec, chunks, mask: clear ? mask : null, desc, col: colourOf(cs) }; return kind === 'mp4' ? mp4File(o) : webmFile(o);
+}
+// a video on the device's screen is stepped to the frame's own time, so it stays in step with the camera
+async function seekMedia(t) {
+  const m = curMedia('screen'); if (!m || m.kind !== 'video') return; const v = m.el, q = v.duration ? t % v.duration : t; if (Math.abs(v.currentTime - q) < 1e-3) return;
+  await new Promise((r) => { const k = setTimeout(r, 900); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); v.currentTime = q; }); m.tex.needsUpdate = true;
 }
 async function exportVideo() {
-  if (!window.MediaRecorder || !canvas.captureStream) { toast('This browser cannot record video. Try Chrome, Edge or Firefox.', 4200); return; }
-  const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
-  if (!mime) { toast('This browser cannot encode WebM video.', 4200); return; }
-  const o = state.out, { w, h } = outputSize(), fps = o.fps, D = state.tl.duration, frames = Math.max(1, Math.round(D * fps));
-  const sub = { off: 1, low: 3, med: 6, high: 10 }[o.mblur] || 1;
-  if (!hasKeys() && !state.shots.length) toast('Nothing is animated yet, so the video holds one pose. Pick a preset or add a shot.', 4200);
-  exporting = true; cancelExport = false; setPlaying(false); busy(true, `Recording ${w} × ${h} at ${fps} fps`, 0);
-  const saved = JSON.stringify(state), savedT = playT;
-  let acc = null;
-  try {
-    if (o.transparent) state.bg.mode = 'transparent';
-    setRenderSize(w, h);
-    if (sub > 1) acc = [0, 1, 2].map(() => new T.WebGLRenderTarget(w, h, { type: RT_TYPE }));
-    const stream = canvas.captureStream(0), track0 = stream.getVideoTracks()[0];
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: videoBitrate(w, h) });
-    const chunks = []; rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const done = new Promise((r) => { rec.onstop = r; });
-    const vid = curMedia('screen'); if (vid && vid.kind === 'video') { vid.el.currentTime = 0; vid.el.play().catch(() => {}); }
-    rec.start(); const t0 = performance.now(); let slow = false;
-    for (let i = 0; i < frames && !cancelExport; i++) {
-      seed = (i * 0.618) % 1 * 100;
-      if (sub === 1) { playT = i / fps; applyTimeline(playT); applyState(); renderFrame(); }
-      else {
-        let a = acc[0], b = acc[1]; const sb = acc[2];
-        for (let j = 0; j < sub; j++) {
-          playT = (i + 0.5 * j / sub) / fps; applyTimeline(playT); applyState(); renderFrame(sb);
-          accumMat.uniforms.tA.value = a.texture; accumMat.uniforms.tB.value = sb.texture; accumMat.uniforms.w.value = 1 / (j + 1);
-          pass(accumMat, b); const tmp = a; a = b; b = tmp;
-        }
-        copyMat.uniforms.tA.value = a.texture; pass(copyMat, null);
-      }
-      if (track0.requestFrame) track0.requestFrame();
-      busy(true, null, (i + 1) / frames);
-      const wait = t0 + (i + 1) * 1000 / fps - performance.now();
-      if (wait < -250) slow = true;
-      await sleep(Math.max(0, wait));
+  const o = state.out, size = outputSize(), fps = o.fps, D = state.tl.duration, frames = Math.max(1, Math.round(D * fps)), moments = SM.max ? { off: 1, low: 3, med: 6, high: 10 }[o.mblur] || 1 : 1;
+  const clear = o.transparent && o.vformat === 'webm'; let kind = clear ? 'webm' : o.vformat, w = size.w, h = size.h, cfg = null;
+  if (!clear || SM.max) {
+    const even = (v) => Math.max(16, v - v % 2); cfg = await videoConfig(kind, even(w), even(h), fps, videoBitrate(w, h));
+    if (!cfg && kind === 'mp4') { kind = 'webm'; cfg = await videoConfig(kind, even(w), even(h), fps, videoBitrate(w, h)); if (cfg) toast('This browser cannot make an MP4 at this size, so it is saving a WebM.', 4200); }
+    if (cfg) { w = cfg.width; h = cfg.height; }
+  }
+  const drawings = cfg && SM.max ? Math.max(moments, { low: 1, med: 3, high: 5, ultra: 8 }[o.vq] || 1) : moments, averaged = drawings > 1 || (clear && !!cfg);
+  // without the frame encoder (older browsers) the canvas is recorded as it plays, one drawing a frame to keep up
+  const mime = cfg || !window.MediaRecorder || !canvas.captureStream ? null : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+  if (!cfg && !mime) { toast('This browser cannot make video files. Try Chrome, Edge or Firefox.', 4200); return; }
+  if (!hasKeys() && !state.shots.length) toast('Nothing is animated yet, so the video holds one pose. Pick something from Motion.', 4200);
+  exporting = true; cancelExport = false; setPlaying(false); busy(true, `Making ${w} × ${h} at ${fps} fps`, 0);
+  const saved = JSON.stringify(state), savedT = playT, vid = curMedia('screen'), clip = vid && vid.kind === 'video' ? vid.el : null;
+  const paintFrame = (i) => {
+    seed = (i * 0.618) % 1 * 100;
+    for (let j = 0; j < drawings; j++) {
+      if (!j || moments > 1) { playT = (i + (moments > 1 ? 0.5 * j / drawings : 0)) / fps; applyTimeline(playT); applyState(); }
+      if (averaged) addDrawing(j, drawings, moments === 1); else renderFrame();
     }
-    rec.stop(); await done;
-    if (!cancelExport) {
-      download(new Blob(chunks, { type: 'video/webm' }), `${fileBase()}-${w}x${h}-${fps}fps.webm`);
-      toast(slow ? 'Exported. Rendering ran slower than real time, so playback may stutter. Try a smaller size, 30 fps or less motion blur.' : `Exported ${w} × ${h} WebM.`, slow ? 6000 : 2600);
-    } else toast('Export cancelled.');
+    if (averaged && !(clear && cfg)) showDrawings(1, 1, 0);
+  };
+  try {
+    if (clear) cutOut();
+    setRenderSize(w, h);
+    if (cfg) {
+      if (clip) clip.pause();
+      const file = await encodeFrames(kind, cfg, frames, async (i) => { await seekMedia(i / fps); paintFrame(i); }, clear);
+      if (file) { download(file, `${fileBase()}-${w}x${h}-${fps}fps.${kind}`); toast(`Exported ${w} × ${h} ${kind === 'mp4' ? 'MP4' : 'WebM'}.`); } else toast('Export cancelled.');
+    } else {
+      const stream = canvas.captureStream(0), track0 = stream.getVideoTracks()[0], rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: videoBitrate(w, h) });
+      const chunks = []; rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); }; const done = new Promise((r) => { rec.onstop = r; });
+      if (clip) { clip.currentTime = 0; clip.play().catch(() => {}); }
+      rec.start(); const t0 = performance.now(); let slow = false;
+      for (let i = 0; i < frames && !cancelExport; i++) {
+        paintFrame(i); if (track0.requestFrame) track0.requestFrame(); busy(true, null, (i + 1) / frames);
+        const wait = t0 + (i + 1) * 1000 / fps - performance.now(); if (wait < -250) slow = true; await sleep(Math.max(0, wait));
+      }
+      rec.stop(); await done;
+      if (!cancelExport) { download(new Blob(chunks, { type: 'video/webm' }), `${fileBase()}-${w}x${h}-${fps}fps.webm`); toast(slow ? 'Exported. Drawing ran slower than real time, so playback may stutter. Try a smaller size, 30 fps or less motion blur.' : `Exported ${w} × ${h} WebM.`, slow ? 6000 : 2600); } else toast('Export cancelled.');
+    }
   } catch (e) { toast('Video export failed. Try a smaller size or 30 fps.'); }
-  finally { if (acc) acc.forEach((r) => r.dispose()); state = JSON.parse(saved); playT = savedT; busy(false); restoreRenderSize(); applyState(); syncControls(); updateHead(); }
+  finally { if (clip) clip.play().catch(() => {}); state = JSON.parse(saved); playT = savedT; busy(false); restoreRenderSize(); applyState(); syncControls(); updateHead(); }
 }
 $('#busyCancel').addEventListener('click', () => { cancelExport = true; });
 
-let thumbing = false;
-async function renderThumbs(jobs, w = 360, h = 225) {
-  if (exporting || thumbing) return {};
-  thumbing = true; exporting = true; frame.classList.add('thumbing');
-  const saved = JSON.stringify(state), savedT = playT, out = {};
+/* Small pictures for menus. They are drawn off screen, so the preview stays as it is, and one at a time, so the page
+   stays responsive. Picking something while they are still being made stops the rest and goes straight ahead. */
+let thumbing = false, thumbStop = false; const afterThumbs = [];
+function whenFree(fn) { if (!thumbing) { fn(); return; } thumbStop = true; afterThumbs.push(fn); }
+async function renderThumbs(jobs, w = 360, h = 225, each) {
+  if (exporting || thumbing) return null;
+  thumbing = true; thumbStop = false; exporting = true;
+  const saved = JSON.stringify(state), savedT = playT, savedAspect = aspectNow, out = {}, tw = RT.scene.width, th = RT.scene.height;
+  const rt = new T.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false }), px = new Uint8Array(w * h * 4), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'), im = x.createImageData(w, h);
   try {
-    setRenderSize(w, h);
     for (const [key, make] of jobs) {
-      state = make(JSON.parse(saved)); applyState(); renderer.shadowMap.needsUpdate = true; renderFrame();
-      out[key] = canvas.toDataURL('image/jpeg', 0.86);
-      await sleep(0);
+      if (thumbStop) break;
+      state = make(JSON.parse(saved)); sizeTargets(w, h); aspectNow = w / h; applyState(); renderFrame(rt);
+      renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+      for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255;
+      x.putImageData(im, 0, 0); out[key] = cv.toDataURL('image/jpeg', 0.88); if (each) each(key, out[key]);
+      state = JSON.parse(saved); await sleep(0);
     }
   } finally {
-    state = JSON.parse(saved); playT = savedT; exporting = false; thumbing = false; frame.classList.remove('thumbing');
-    layout(); applyState(); syncControls();
+    rt.dispose(); renderer.setRenderTarget(null); state = JSON.parse(saved); playT = savedT; aspectNow = savedAspect; sizeTargets(tw, th); exporting = false; thumbing = false;
+    applyState(); syncControls(); while (afterThumbs.length) afterThumbs.shift()();
   }
   return out;
 }
@@ -3726,7 +4375,7 @@ function autosave() {
 async function loadProject(obj, fromAutosave) {
   if (!obj || !['diora', 'vitrine', 'plinth'].includes(obj.app) || !obj.state) { toast('That file is not a Diora project.'); return false; }
   const s = deepMerge(clone(DEFAULTS), migrate(obj.state)); s.media = { screen: null, bg: null, photo: null };
-  // blur is never on when Diora opens; it comes back with the switch in the Blur panel
+  // blur is never on when Diora opens; it comes back with the switch under Effects
   if (fromAutosave && s.lens.mode !== 'none') { s.lens.last = s.lens.mode; s.lens.mode = 'none'; }
   const lost = [];
   for (const k of ['screen', 'bg', 'photo']) {
@@ -3742,7 +4391,7 @@ async function loadProject(obj, fromAutosave) {
   const L = state.lens;
   if (L.mode === 'depth' && !L.auto) {
     const d = viewDepth(center);
-    if (Math.abs(L.focus - d) > d * 0.12) { L.auto = true; applyState(); syncControls(); toast('Depth of field was focused away from the device, so focus now follows the device. Turn off Focus on device in Lens to set it by hand.', 5200); }
+    if (Math.abs(L.focus - d) > d * 0.12) { L.auto = true; applyState(); syncControls(); toast('Depth of field was focused away from the device, so focus now follows the device. Turn off Focus by itself under Effects to set it by hand.', 5200); }
   }
   if (!fromAutosave) commit();
   // a failed picture is the message that matters, so callers skip their own success note
@@ -3779,6 +4428,7 @@ function migrate(st) {
     if (st.out.size && /^\d+$/.test(st.out.size)) { st.out.size = '1920x1080'; st.out.aspect = '1920:1080'; st.out.orient = 'landscape'; }
   }
   if (!Array.isArray(st.shots)) st.shots = [];
+  if (!st.surface) st.surface = { type: 'none', reflect: 1 };
   if (st.fx && !st.fx.list) {
     const list = [{ type: 'colour', on: true }];
     [['bloom', 'bloom'], ['sharpen', 'sharpen'], ['grain', 'grain'], ['vignette', 'vignette'], ['ca', 'ca']].forEach(([t, k]) => { if (st.fx[k] > 0) list.push({ type: t, on: true }); });
@@ -3787,30 +4437,34 @@ function migrate(st) {
   return st;
 }
 function newProject() {
-  state = clone(DEFAULTS); playT = 0; selTime = null; $('#projName').value = 'Untitled scene';
+  state = deepMerge(clone(DEFAULTS), FIRST); playT = 0; selTime = null; $('#projName').value = 'Untitled scene';
   layout(); applyState(); syncControls(); commit(); toast('New scene. Undo brings the previous one back.');
 }
 
 const TEMPLATES = {
-  macro: { label: 'Macro camera glide', motion: 'pan', s: { device: { type: 'phone', finish: 'silverPro', rotY: 200, rotX: 6, grain: 0.8 }, camera: { pitch: 4, zoom: 3.0, panX: 0.05, panY: -1.4, fov: 24 }, light: { preset: 'dramatic' }, bg: { mode: 'preset', preset: 'mono' }, lens: { mode: 'depth', auto: true, blur: 18, range: 0.04, falloff: 0.8, boost: 0.8 } } },
+  opening: { label: 'Opening with light', motion: 'open', s: { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -24, lid: 110, sample: 'wall' }, camera: { pitch: 19, zoom: 1.02 }, light: { preset: 'dramatic', keyAz: -52, keyEl: 44, keyInt: 0.95, keyColor: '#dfe7ff', env: 0.7, shadow: 0.6, soft: 18, screen: 4 }, surface: { type: 'stone' }, bg: { mode: 'solid', c1: '#0e0f11' } } },
+  marble: { label: 'Phone on marble', motion: 'orbit', s: { device: { type: 'phone', finish: 'silverPro', rotX: -89, rotY: 0, rotZ: 26 }, camera: { pitch: 29, zoom: 1.35, fov: 26, panY: 0.02 }, light: { preset: 'soft', keyAz: 40, keyEl: 46, keyInt: 1.25, keyColor: '#fff4ea', shadow: 0.5, soft: 14 }, surface: { type: 'marble' }, bg: { mode: 'preset', preset: 'dawn' }, lens: { mode: 'depth', auto: true, blur: 9, range: 0.42, falloff: 2.2 } } },
+  pixels: { label: 'Pixels to product', motion: 'pixels', s: { device: { type: 'iphone18pro', finish: 'glacier', rotY: -22 }, camera: { pitch: 7, zoom: 0.95 }, light: { preset: 'studio', shadow: 0.45 }, surface: { type: 'gloss' }, bg: { mode: 'preset', preset: 'lilac' } } },
+  silverDesk: { label: 'Silver laptop on marble', motion: 'open', s: { device: { type: 'laptop', finish: 'silverMac', rotY: -26, lid: 112 }, camera: { pitch: 17, zoom: 1.02 }, light: { preset: 'studio', keyAz: 40, keyEl: 44, keyInt: 1.7, keyColor: '#fff1e2', shadow: 0.5, soft: 16, screen: 1.2 }, surface: { type: 'marble' }, bg: { mode: 'preset', preset: 'dawn' } } },
+  macro: { label: 'Macro camera glide', motion: 'glide', s: { device: { type: 'phone', finish: 'silverPro', rotY: 206, rotX: 8 }, camera: { pitch: 6, zoom: 6.4, panX: 0.85, panY: -3.9, fov: 24 }, light: { preset: 'studio', keyAz: -40, keyEl: 34 }, bg: { mode: 'preset', preset: 'dawn' }, lens: { mode: 'depth', auto: true, blur: 15, range: 0.1, falloff: 1.1, boost: 0.8 } } },
   studio: { label: 'Studio float', motion: 'float', s: { device: { type: 'phone', finish: 'deepBlue', rotY: -24, rotX: 3 }, camera: { pitch: 6, zoom: 1.05 }, light: { preset: 'studio' }, bg: { mode: 'preset', preset: 'airy' }, fx: { vignette: 0.12, list: [{ type: 'colour', on: true }, { type: 'vignette', on: true }] } } },
   night: { label: 'Night hero', motion: 'reveal', s: { device: { type: 'phone', finish: 'cosmicOrange', rotY: -32, rotX: 6, rotZ: -4 }, camera: { pitch: 10, zoom: 1.15, panX: 0.12 }, light: { preset: 'dramatic', keyAz: -48, keyEl: 30, keyInt: 2.6, keyColor: '#ffffff', shadow: 0.6 }, bg: { mode: 'preset', preset: 'mono' }, fx: { bloom: 0.45, bloomTh: 0.8, grain: 0.25, vignette: 0.35, contrast: 0.08, list: [{ type: 'colour', on: true }, { type: 'bloom', on: true }, { type: 'grain', on: true }, { type: 'vignette', on: true }] } } },
-  darkroom: { label: 'Dark room laptop', motion: 'pullout', s: { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -18, lid: 108 }, camera: { pitch: 22, zoom: 1.12 }, light: { preset: 'dramatic', keyAz: 40, keyEl: 35, keyInt: 2.4, keyColor: '#ffd9c2', shadow: 0.7, soft: 10 }, bg: { mode: 'preset', preset: 'mono' }, fx: { vignette: 0.4, grain: 0.18, list: [{ type: 'colour', on: true }, { type: 'vignette', on: true }, { type: 'grain', on: true }] } } },
-  desk: { label: 'Warm laptop', motion: 'orbit', s: { device: { type: 'laptop', finish: 'silverMac', rotY: -30, lid: 112 }, camera: { pitch: 18, zoom: 1.1 }, light: { preset: 'sunset', keyAz: 70, keyEl: 14, keyInt: 2.2, keyColor: '#ffbf8a', shadow: 0.55, soft: 12 }, bg: { mode: 'image', gallery: 'haze' }, fx: { temp: 0.15, grain: 0.15, leak: 0.35, list: [{ type: 'colour', on: true }, { type: 'grain', on: true }, { type: 'leak', on: true }] } } },
-  studioDisplay: { label: 'Bright studio display', motion: 'pan', s: { device: { type: 'display', finish: 'silverMac', rotY: -20 }, camera: { pitch: 4, zoom: 1.05 }, light: { preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.1, keyColor: '#ffffff' }, bg: { mode: 'preset', preset: 'airy' } } },
+  darkroom: { label: 'Dark room laptop', motion: 'pullout', s: { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -18, lid: 108 }, camera: { pitch: 22, zoom: 1.12 }, surface: { type: 'stone' }, light: { screen: 2,  preset: 'dramatic', keyAz: 40, keyEl: 35, keyInt: 2.4, keyColor: '#ffd9c2', shadow: 0.7, soft: 10 }, bg: { mode: 'preset', preset: 'mono' }, fx: { vignette: 0.4, grain: 0.18, list: [{ type: 'colour', on: true }, { type: 'vignette', on: true }, { type: 'grain', on: true }] } } },
+  desk: { label: 'Warm laptop', motion: 'orbit', s: { device: { type: 'laptop', finish: 'silverMac', rotY: -30, lid: 112 }, camera: { pitch: 18, zoom: 1.1 }, surface: { type: 'marble' }, light: { screen: 1.4,  preset: 'sunset', keyAz: 70, keyEl: 14, keyInt: 2.2, keyColor: '#ffbf8a', shadow: 0.55, soft: 12 }, bg: { mode: 'image', gallery: 'haze' }, fx: { temp: 0.15, grain: 0.15, leak: 0.35, list: [{ type: 'colour', on: true }, { type: 'grain', on: true }, { type: 'leak', on: true }] } } },
+  studioDisplay: { label: 'Bright studio display', motion: 'pan', s: { device: { type: 'display', finish: 'silverMac', rotY: -20 }, camera: { pitch: 4, zoom: 1.05 }, surface: { type: 'gloss' }, light: {  preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.1, keyColor: '#ffffff' }, bg: { mode: 'preset', preset: 'airy' } } },
   card: { label: 'Floating card', motion: 'float', s: { device: { type: 'card', finish: 'silver', rotY: -20, rotX: 8, rotZ: 2, radius: 0.05, border: 0.02 }, camera: { pitch: 8, zoom: 1.0, fov: 24 }, light: { preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.1, keyColor: '#ffffff', shadow: 0.35, soft: 16 }, bg: { mode: 'preset', preset: 'aurora' } } },
   watch: { label: 'Watch close-up', motion: 'turntable', s: { device: { type: 'watch', finish: 'natural', rotY: -26, rotX: 8 }, camera: { pitch: 8, zoom: 1.35 }, light: { preset: 'cool', keyAz: -30, keyEl: 40, keyInt: 1.6, keyColor: '#eaf2ff' }, bg: { mode: 'preset', preset: 'emerald' } } },
   tablet: { label: 'Tablet landscape', motion: 'overhead', s: { device: { type: 'tablet', finish: 'silverMac', orient: 'landscape', rotY: -18, rotX: 4 }, camera: { pitch: 8, zoom: 1.0 }, light: { preset: 'studio' }, bg: { mode: 'preset', preset: 'sunset' } } },
   saas: { label: 'Flat browser', motion: 'scan', s: { device: { type: 'browser', finish: 'ivory', rotX: 0, rotY: 0 }, camera: { pitch: 0, yaw: 0, zoom: 1.12, fov: 22 }, light: { preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.1, keyColor: '#ffffff', shadow: 0.3, soft: 18 }, bg: { mode: 'preset', preset: 'ocean' } } },
   pills: { label: 'Phone on pills', motion: 'closeback', s: { device: { type: 'iphone17', finish: 'lavender', rotY: -16, rotX: 4 }, camera: { pitch: 4, zoom: 1.1 }, light: { preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.2, keyColor: '#ffffff' }, bg: { mode: 'image', gallery: 'pillsBlue', blur: 6 } } },
   foldable: { label: 'Half-open foldable', motion: 'orbit', s: { device: { type: 'duo', finish: 'starWhite', rotY: -24, rotX: 6, fold: 132 }, camera: { pitch: 12, zoom: 1.05 }, light: { preset: 'soft', keyAz: 30, keyEl: 50, keyInt: 1.2, keyColor: '#ffffff', shadow: 0.35, soft: 16 }, bg: { mode: 'preset', preset: 'airy' } } },
-  neo: { label: 'Citrus MacBook Neo', motion: 'pullout', s: { device: { type: 'neo', finish: 'citrus', rotY: -24, lid: 110 }, camera: { pitch: 18, zoom: 1.08 }, light: { preset: 'soft', keyAz: 30, keyEl: 45, keyInt: 1.3, keyColor: '#fff6e8', shadow: 0.4, soft: 14 }, bg: { mode: 'preset', preset: 'ocean' } } }
+  neo: { label: 'Citrus MacBook Neo', motion: 'pullout', s: { device: { type: 'neo', finish: 'citrus', rotY: -24, lid: 110 }, camera: { pitch: 18, zoom: 1.08 }, surface: { type: 'gloss' }, light: {  preset: 'soft', keyAz: 30, keyEl: 45, keyInt: 1.3, keyColor: '#fff6e8', shadow: 0.4, soft: 14 }, bg: { mode: 'preset', preset: 'ocean' } } }
 };
 let tplShadow = (store.get('diora.tplShadow') ?? store.get('vitrine.tplShadow')) === '1';
 function templateState(t, st) {
   const keep = { media: clone(st.media), out: clone(st.out) };
   const s = deepMerge(deepMerge(clone(DEFAULTS), t.s), keep);
-  s.light.floor = tplShadow;
+  s.light.floor = tplShadow || s.surface.type !== 'none';
   if (t.s.fx && t.s.fx.list) s.fx.list = clone(t.s.fx.list);
   s.shots = []; s.tl.tracks = {};
   return s;
@@ -3856,9 +4510,9 @@ function buildMenus() {
   Object.entries(TEMPLATES).forEach(([k, t]) => {
     const card = el('div', 'tcard');
     const pick = el('button', 'tpick', `<span class="timg"></span><span class="tname2">${t.label}</span>`); pick.type = 'button';
-    pick.addEventListener('click', () => { $('#tplDlg').close(); applyTemplate(k, false); });
+    pick.addEventListener('click', () => { $('#tplDlg').close(); whenFree(() => applyTemplate(k, false)); });
     const play = el('button', 'tplay', '<svg viewBox="0 0 16 16"><path d="M5 3v10l8-5z"/></svg>'); play.type = 'button'; play.setAttribute('aria-label', 'Use ' + t.label + ' and play its motion');
-    play.addEventListener('click', () => { $('#tplDlg').close(); applyTemplate(k, true); });
+    play.addEventListener('click', () => { $('#tplDlg').close(); whenFree(() => applyTemplate(k, true)); });
     card.append(pick, play); tg.appendChild(card); timgs[k] = pick.querySelector('.timg');
   });
   let tplDone = '';
@@ -3866,15 +4520,15 @@ function buildMenus() {
   tsw.addEventListener('click', async () => {
     tplShadow = !tplShadow; tsw.setAttribute('aria-checked', String(tplShadow));
     store.set('diora.tplShadow', tplShadow ? '1' : '0');
-    const urls = await renderThumbs(Object.entries(TEMPLATES).map(([k, t]) => [k, (st) => templateState(t, st)]), 400, 250);
-    Object.entries(urls).forEach(([k, u]) => { timgs[k].innerHTML = `<img alt="" src="${u}">`; });
+    drawTemplates();
   });
-  $('#tplBtn').addEventListener('click', async () => {
-    $('#tplDlg').showModal();
-    const sig = JSON.stringify(state.media); if (sig === tplDone) return; tplDone = sig;
-    const urls = await renderThumbs(Object.entries(TEMPLATES).map(([k, t]) => [k, (st) => templateState(t, st)]), 400, 250);
-    Object.entries(urls).forEach(([k, u]) => { timgs[k].innerHTML = `<img alt="" src="${u}">`; });
+  // template pictures carry whatever is on your screen, so they are drawn again when that changes
+  const drawTemplates = () => whenFree(async () => {
+    const jobs = Object.entries(TEMPLATES).map(([k, t]) => [k, (st) => templateState(t, st)]), sig = JSON.stringify(state.media) + tplShadow; if (sig === tplDone) return; tplDone = sig;
+    const u = await renderThumbs(jobs, 400, 250, (k, src) => { timgs[k].innerHTML = `<img alt="" src="${src}">`; }); if (!u || Object.keys(u).length < jobs.length) tplDone = '';
   });
+  $('#tplBtn').addEventListener('click', () => { $('#tplDlg').showModal(); drawTemplates(); });
+  $('#tplDlg').addEventListener('close', () => { thumbStop = true; });
   $('#keysBtn').addEventListener('click', () => $('#keysDlg').showModal());
   document.querySelectorAll('dialog .dlgclose').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach((d) => {
@@ -3902,7 +4556,7 @@ function buildMenus() {
   const card = (kind, k, label, glyph, secs, apply) => {
     const b = el('button', 'pcard', `<span class="pimg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyph}"/></svg></span><span class="pmeta"><span>${label}</span><small>${secs}s</small></span>`); b.type = 'button';
     pimgs[kind + ':' + k] = b.querySelector('.pimg'); cards[kind + ':' + k] = b;
-    b.addEventListener('click', () => { endPreview(); closeMenus(); apply(); });
+    b.addEventListener('click', () => { endPreview(); closeMenus(); whenFree(apply); });
     b.addEventListener('pointerenter', () => { if (fine.matches) startPreview(() => previewShots(kind, k)); });
     b.addEventListener('pointerleave', endPreview);
     grids[kind].appendChild(b);
@@ -3918,18 +4572,18 @@ function buildMenus() {
   });
   Object.entries(ENTERS).forEach(([k, m]) => card('in', k, m.label, m.glyph, m.dur, () => applyWrap('in', k)));
   Object.entries(EXITS).forEach(([k, m]) => card('out', k, m.label, m.glyph, m.dur, () => applyWrap('out', k)));
-  const footBtn = (k, label, fn) => { const b = el('button', 'ghost sm', label); b.type = 'button'; b.addEventListener('click', () => { endPreview(); closeMenus(); fn(); }); foots[k].appendChild(b); return b; };
+  const footBtn = (k, label, fn) => { const b = el('button', 'ghost sm', label); b.type = 'button'; b.addEventListener('click', () => { endPreview(); closeMenus(); whenFree(fn); }); foots[k].appendChild(b); return b; };
   const clearAll = () => { state.tl.tracks = {}; state.shots = []; selShot = null; selTime = null; setPlaying(false); commit(); renderTimeline(); };
-  footBtn('move', 'Clear shots and keyframes', clearAll);
+  footBtn('move', 'Auto shots', autoMotion).title = 'Four shots: top, middle and bottom of the screen, then a wide view'; footBtn('move', 'Clear motion', clearAll);
   const noIn = footBtn('in', 'Remove entrance', () => applyWrap('in', null)), noOut = footBtn('out', 'Remove exit', () => applyWrap('out', null));
   setTab('move');
   // when the gallery opens, mark what is in use and render each preset from the current scene
   let presetSig = '';
   mdet.addEventListener('toggle', async (e) => {
-    if (!e.target.open) { endPreview(); return; }
+    if (!e.target.open) { endPreview(); thumbStop = true; return; }
     const type = state.device.type, wi = wrapId('in'), wo = wrapId('out');
     Object.entries(cards).forEach(([key, b]) => {
-      const [kind, k] = key.split(':'), def = kind === 'move' ? null : WRAPS[kind][k];
+      const [kind, k] = key.split(':'), def = kind === 'move' ? MOTIONS[k] : WRAPS[kind][k];
       b.hidden = !!(def && def.when && !def.when(type));
       b.setAttribute('aria-pressed', String((kind === 'in' && k === wi) || (kind === 'out' && k === wo)));
     });
@@ -3938,8 +4592,8 @@ function buildMenus() {
     const pose = (st) => { const P = {}; ANIM.forEach((p) => { P[p] = getPath(st, p); }); return P; };
     const mix = (st, a, b, f) => ANIM.forEach((p) => { if (a[p] != null && b[p] != null) setPath(st, p, lerp(a[p], b[p], f)); });
     const jobs = [
-      ...Object.entries(MOTIONS).map(([k, m]) => ['move:' + k, (st) => {
-        const P = pose(st), sh = buildShots(m.make(P), P)[0]; mix(st, sh.a, sh.b, 0.3);
+      ...Object.entries(MOTIONS).filter(([, m]) => !m.when || m.when(type)).map(([k, m]) => ['move:' + k, (st) => {
+        const P = pose(st), sh = buildShots(m.make(P, type), P)[0]; mix(st, sh.a, sh.b, k === 'open' ? 0.38 : k === 'pixels' ? 0 : 0.3);
         if (m.lens === 'depth') st.lens.mode = 'depth'; if (m.lens === 'tilt') st.lens.mode = 'tilt';
         return st;
       }]),
@@ -3949,8 +4603,8 @@ function buildMenus() {
         return st;
       }]))
     ];
-    const urls = await renderThumbs(jobs, 300, 188);
-    Object.entries(urls).forEach(([k, u]) => { if (pimgs[k]) pimgs[k].innerHTML = `<img alt="" src="${u}">`; });
+    const urls = await renderThumbs(jobs, 300, 188, (k, u) => { if (pimgs[k]) pimgs[k].innerHTML = `<img alt="" src="${u}">`; });
+    if (!urls || Object.keys(urls).length < jobs.length) presetSig = '';   // stopped early: finish next time it opens
   });
 }
 $('#undoBtn').addEventListener('click', undo); $('#redoBtn').addEventListener('click', redo);
@@ -3961,13 +4615,13 @@ $('#projName').addEventListener('change', scheduleAutosave);
 $('#themeBtn').addEventListener('click', () => {
   const root = document.documentElement, dark = root.dataset.theme !== 'light';
   root.classList.add('theme-swap');
-  root.dataset.theme = dark ? 'light' : 'dark'; store.set('diora.theme', root.dataset.theme);
-  syncThemeColor(); root.offsetWidth;
+  root.dataset.theme = dark ? 'light' : 'dark'; store.set('diora.theme2', root.dataset.theme);
+  syncThemeColor(); syncControls(); root.offsetWidth;
   requestAnimationFrame(() => root.classList.remove('theme-swap'));
 });
-const savedTheme = store.get('diora.theme'); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+const savedTheme = store.get('diora.theme2'); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 function showInstant(d) { d.classList.add('instant'); d.showModal(); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove('instant'))); }
-function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#000000'; }
+function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#ebebed' : '#0d0d0f'; }
 syncThemeColor();
 $('#themeBtn').addEventListener('click', syncThemeColor);
 document.querySelectorAll('#dragMode button').forEach((b) => b.addEventListener('click', () => {
@@ -3980,18 +4634,17 @@ $('#playBtn').addEventListener('click', () => setPlaying(!playing));
 $('#addKey').addEventListener('click', () => { addKey(); commit(); });
 $('#delKey').addEventListener('click', () => { if (selShot) { deleteShot(selShot); return; } if (selTime == null) return; selPaths.forEach((p) => removeKey(p, selTime)); selTime = null; commit(); renderTimeline(); syncControls(); });
 $('#toStart').addEventListener('click', () => { setPlaying(false); seek(0); });
-$('#autoMotion').addEventListener('click', autoMotion);
+$('#panelBtn').addEventListener('click', togglePanel);
 $('#addTrackBtn').addEventListener('click', addShot);
 function allMarks() { const s = new Set(keyTimes()); state.shots.forEach((x) => { s.add(x.t0); s.add(+(x.t0 + x.dur).toFixed(3)); }); return [...s].sort((a, b) => a - b); }
 $('#prevKey').addEventListener('click', () => { setPlaying(false); const ts = allMarks().filter((t) => t < playT - 0.02); seek(ts.length ? ts[ts.length - 1] : 0); });
 $('#nextKey').addEventListener('click', () => { setPlaying(false); const ts = allMarks().filter((t) => t > playT + 0.02); seek(ts.length ? ts[0] : state.tl.duration); });
-document.querySelectorAll('#tlMode button').forEach((b) => b.addEventListener('click', () => {
-  tlMode = b.dataset.v; store.set('diora.tlmode2', tlMode); renderTimeline();
-}));
+narrow.addEventListener('change', () => { renderTimeline(); layout(); });
+$('#tlMode').addEventListener('click', () => { tlMode = tlMode === 'simple' ? 'advanced' : 'simple'; store.set('diora.tlmode3', tlMode); renderTimeline(); layout(); });
 // drag the top edge of the timeline to resize it
 {
   const app = $('.app'), grip = $('#tlResize');
-  const savedTlH = +store.get('diora.tlh2'); if (savedTlH) app.style.setProperty('--tl-h', savedTlH + 'px');
+  const savedTlH = +store.get('diora.tlh3'); if (savedTlH) app.style.setProperty('--tl-h', savedTlH + 'px');
   grip.addEventListener('pointerdown', (e) => {
     grip.setPointerCapture(e.pointerId); const y0 = e.clientY, h0 = $('#tl').getBoundingClientRect().height;
     const mv = (ev) => { const h = clamp(h0 - (ev.clientY - y0), 96, innerHeight * 0.6); app.style.setProperty('--tl-h', h + 'px'); };
@@ -4051,7 +4704,7 @@ window.addEventListener('keyup', (e) => {
 let last = performance.now(), lastSync = 0;
 function tick(now) {
   requestAnimationFrame(tick);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const gap = now - last, dt = Math.min(0.1, gap / 1000); last = now;
   if (exporting) return;
   if (preview) {
     const t = ((now - preview.t0) / 1000) % (preview.dur + 0.6);
@@ -4064,17 +4717,19 @@ function tick(now) {
     if (now - lastSync > 150) { syncControls(); lastSync = now; }
   }
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
-  if (dirty) { dirty = false; renderFrame(); drawGizmo(); }
+  if (preview || playing) markInteract();
+  if (dirty) { watchPace(gap); dirty = false; drew = true; renderFrame(); drawGizmo(); drawGrip(); SM.n = 0; SM.at = now; }
+  else { drew = false; if (now - SM.at > 160 && SM.n < (tooSlow.has(sceneWeight()) ? Math.min(SM.max, 6) : SM.max)) { addDrawing(SM.n, SM.max); if (++SM.n > 1) showDrawings(SM.n, SM.max); } }
   stage.classList.toggle('moving', !!(drag || pinch || now - lastWheel < 900));
   if (photoEdit || !cornerLayer.hidden) placeCorners();
 }
 
 async function boot() {
-  buildInspector(); buildMenus();
+  buildInspector(); buildMenus(); checkMp4();
   let restored = false;
   const raw = store.get(AUTOSAVE) || store.get('vitrine.autosave.v1') || store.get('plinth.autosave.v1');
   if (raw) { try { restored = await loadProject(JSON.parse(raw), true); } catch (e) { toast('Your last scene could not be restored, so Diora started a new one.', 4500); } }
-  if (!restored) state = clone(DEFAULTS);
+  if (!restored) state = deepMerge(clone(DEFAULTS), FIRST);
   applyState(); layout(); syncControls(); renderTimeline();
   hist.stack = [JSON.stringify(state)]; hist.i = 0; updateUndoUI();
   document.getElementById('boot').remove();

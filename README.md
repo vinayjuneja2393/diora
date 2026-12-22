@@ -1,6 +1,6 @@
 # Diora
 
-A 3D device-mockup editor that runs in the browser, and Lab-05 in 1655 Studio's AI Labs. Put a screenshot or a video on a phone, tablet, laptop or watch, set the camera, light and background, and export a still image or an animated video from the keyframe timeline.
+A 3D device-mockup editor that runs in the browser, and Lab-05 in 1655 Studio's AI Labs. Put a screenshot or a video on a phone, tablet, laptop or watch, set the camera, light and background, and export a still image or an animated video (MP4 or WebM). Video is encoded one exact frame at a time in the browser.
 
 Live at https://www.1655.studio/labs/diora (served from https://diora-zeta.vercel.app).
 
@@ -38,3 +38,5 @@ On 1655.studio the page opens at `/labs/diora`, with no trailing slash, so `src/
 ## Outside code
 
 The 3D engine (three.js 0.147.0, MIT licence) loads from the jsDelivr CDN, and the Geist and Geist Mono fonts (SIL Open Font Licence) load from Google Fonts, so the page needs an internet connection.
+
+The light a screen throws on its keyboard and table uses the linearly transformed cosines method by Heitz, Dupuy, Hill and Neubelt. Its lookup table inside `src/app.js` is resampled from the one in three.js (MIT licence).

@@ -3426,18 +3426,24 @@ function previewPR() {
 let cssW = 640, cssH = 360, exporting = false;
 let fullW = 4, fullH = 4, lowQ = false, lowTimer = 0;
 // While things move, the picture is drawn at 60% size, but only for scenes this computer has just failed to keep up with
-// at full size. Full quality returns as soon as you stop.
-const tooSlow = new Set(); let slowRun = 0, drew = false;
+// at full size. Full quality returns as soon as you stop. A laptop's graphics card is slow for a moment after resting, so
+// a scene that then runs easily at 60% gets another try at full size, twice.
+const slowFor = new Map(); let slowRun = 0, drew = false, lowDrawn = 0, lowFast = 0;
+const tooSlow = () => { const r = slowFor.get(sceneWeight()); return !!r && r.on; };
 const sceneWeight = () => [fullW, state.lens.mode, surfaceOn() ? state.surface.type : '', ...state.fx.list.filter((e) => e.on).map((e) => e.type)].join();
 function watchPace(gap) {
-  slowRun = drew && !lowQ ? (gap > 24 ? slowRun + 1 : Math.max(0, slowRun - 2)) : 0;
-  if (slowRun >= 6) { tooSlow.add(sceneWeight()); slowRun = 0; }
+  if (lowQ) { if (drew) { lowDrawn++; if (gap < 19) lowFast++; } slowRun = 0; return; }
+  slowRun = drew ? (gap > 24 ? slowRun + 1 : Math.max(0, slowRun - 2)) : 0;
+  if (slowRun >= 10) { const k = sceneWeight(), r = slowFor.get(k) || { n: 0 }; slowFor.set(k, { n: r.n + 1, on: true }); slowRun = lowDrawn = lowFast = 0; }
+}
+function endLow() {
+  lowQ = false; const r = slowFor.get(sceneWeight()); if (r && r.n < 3 && lowDrawn > 20 && lowFast > lowDrawn * 0.9) r.on = false; lowDrawn = lowFast = 0;
 }
 function markInteract() {
   if (exporting) return;
-  if (!lowQ) { if (!tooSlow.has(sceneWeight())) return; lowQ = true; sizeTargets(Math.max(2, Math.round(fullW * 0.6)), Math.max(2, Math.round(fullH * 0.6))); }
+  if (!lowQ) { if (!tooSlow()) return; lowQ = true; sizeTargets(Math.max(2, Math.round(fullW * 0.6)), Math.max(2, Math.round(fullH * 0.6))); }
   clearTimeout(lowTimer);
-  lowTimer = setTimeout(() => { lowQ = false; if (!exporting) { sizeTargets(fullW, fullH); dirty = true; } }, 220);
+  lowTimer = setTimeout(() => { endLow(); if (!exporting) { sizeTargets(fullW, fullH); dirty = true; } }, 220);
 }
 function layout() {
   if (exporting) return;
@@ -5439,7 +5445,7 @@ function tick(now) {
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
   if (preview || playing) markInteract();
   if (dirty) { watchPace(gap); dirty = false; drew = true; renderFrame(); drawGizmo(); drawGrip(); SM.n = 0; SM.at = now; }
-  else { drew = false; if (now - SM.at > 160 && SM.n < (tooSlow.has(sceneWeight()) ? Math.min(SM.max, 6) : SM.max)) { addDrawing(SM.n, SM.max); if (++SM.n > 1) showDrawings(SM.n, SM.max); } }
+  else { drew = false; if (now - SM.at > 160 && SM.n < (tooSlow() ? Math.min(SM.max, 6) : SM.max)) { addDrawing(SM.n, SM.max); if (++SM.n > 1) showDrawings(SM.n, SM.max); } }
   stage.classList.toggle('moving', !!(drag || pinch || now - lastWheel < 900));
   if (photoEdit || !cornerLayer.hidden) placeCorners();
 }

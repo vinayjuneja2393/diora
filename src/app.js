@@ -203,15 +203,24 @@ function smoothNormals(g, angle = 55) {
 }
 
 // Rounded slab centred on the origin: w × h in XY, d along Z, with rounded bevelled edges
-function slab(w, h, d, r, b, n = 2, seg = 18) {
+function slab(w, h, d, r, b, n = 2, seg = 18, bev = 7) {
   // r is one radius, or four (bottom-right, top-right, top-left, bottom-left) for halves with square edges
   const rMax = Array.isArray(r) ? Math.max(...r) : r;
   b = Math.max(0.05, Math.min(b, d / 2 - 0.02, rMax > 0 ? rMax * 0.9 : b, w / 2 - 0.1, h / 2 - 0.1));
   const depth = Math.max(d - 2 * b, 0.02);
   const s = rrShape(w - 2 * b, h - 2 * b, Array.isArray(r) ? r.map((v) => Math.max(v - b, 0.05)) : Math.max(r - b, 0.05), n, seg);
-  const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: 0, bevelSegments: 7, curveSegments: seg });
+  const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: 0, bevelSegments: bev, curveSegments: seg });
   g.translate(0, 0, -depth / 2);
   return smoothNormals(g, 50);
+}
+// many small parts of one material become one: a keyboard drawn key by key costs more than the rest of the laptop
+function joined(parts) {
+  const at = {}, geos = parts.map(([g, m]) => (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m));
+  Object.keys(geos[0].attributes).forEach((k) => {
+    const n = geos[0].attributes[k].itemSize, all = new Float32Array(geos.reduce((s, g) => s + g.attributes[k].count * n, 0)); let o = 0;
+    geos.forEach((g) => { all.set(g.attributes[k].array.subarray(0, g.attributes[k].count * n), o); o += g.attributes[k].count * n; }); at[k] = new T.BufferAttribute(all, n);
+  });
+  geos.forEach((g) => g.dispose()); const out = new T.BufferGeometry(); Object.entries(at).forEach(([k, v]) => out.setAttribute(k, v)); return out;
 }
 
 function screenGeo(w, h, r, n = 2) {
@@ -902,27 +911,27 @@ function buildLaptop(M, S) {
   ];
   const flatLabels = [...new Set(LEG.flat().filter(Boolean))];
   M.legend.map = keyLegendAtlas(flatLabels);
-  const cache = {}; let zc = wellZ - 56 + 4.5;
+  const cache = {}, caps = [], marks = [], lie = (x, y, z) => new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y, z); let zc = wellZ - 56 + 4.5;
   rows.forEach((r, ri) => {
     const rh = r.h * u; let x = -14.5 * u / 2;
     r.k.forEach((kw, ki) => {
       const w = kw * u, id = w.toFixed(2) + 'x' + rh.toFixed(2);
-      const geo = cache[id] || (cache[id] = slab(w - gap, rh - gap, 1.2, 2.2, 0.42));
-      const m = mk(geo, M.key, false); m.rotation.x = -Math.PI / 2; m.position.set(x + w / 2, top + 0.05, zc + rh / 2); g.add(m);
+      const geo = cache[id] || (cache[id] = slab(w - gap, rh - gap, 1.2, 2.2, 0.42, 2, 10, 4));
+      caps.push([geo, lie(x + w / 2, top + 0.05, zc + rh / 2)]);
       const label = LEG[ri][ki];
       if (label) {
         const idx = flatLabels.indexOf(label), s = Math.min(rh - gap - 1.5, 11) * (label.length > 1 ? 1 : 0.8);
         const pg = new T.PlaneGeometry(s, s), uv = pg.attributes.uv;
         const u0 = (idx % 16) / 16, v0 = 1 - (Math.floor(idx / 16) + 1) / 16;
         for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) / 16, v0 + uv.getY(q) / 16);
-        const lm = new T.Mesh(pg, M.legend); lm.rotation.x = -Math.PI / 2;
         const lx = kw > 1.2 && ri > 0 ? x + (label === 'return' || label === 'delete' || (label === 'shift' && ki > 0) ? w - s / 2 - 2.4 : s / 2 + 2.4) : x + w / 2;
-        lm.position.set(lx, top + 0.67, zc + rh / 2); lm.renderOrder = 2; g.add(lm);
+        marks.push([pg, lie(lx, top + 0.67, zc + rh / 2)]);
       }
       x += w;
     });
     zc += rh;
   });
+  g.add(mk(joined(caps), M.key, false)); const lm = new T.Mesh(joined(marks), M.legend); lm.renderOrder = 2; g.add(lm);
   if (S.grilles) {
     // speaker grilles fill the margins beside the keyboard on the Pro models
     const [gw, gl] = S.grilles, gx = (W / 2 + 138) / 2;
@@ -3461,7 +3470,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   markInteract();
   if (drag.mode === 'gz') { drag.moved = true; gizmoDrag(e); return; }
-  if (drag.mode === 'grip') { drag.moved = true; dragGrip(e); return; }
+  if (drag.mode === 'grip') { drag.moved = !lg.drag.wind; dragGrip(e); return; }
   let dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   // Shift locks the drag to whichever axis you moved along first
   if (e.shiftKey && drag.mode !== 'pan') {
@@ -3643,18 +3652,38 @@ function gripHit(e) {
   const [x, y] = stagePoint(e); return segDist(x, y, lg.g.p, lg.g.q) < (e.pointerType === 'touch' ? 24 : 13);
 }
 function stagePoint(e) { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cssW, (e.clientY - r.top) / r.height * cssH]; }
-function startGrip(e) { const [x, y] = stagePoint(e), m = lg.g.m; drag.mode = 'grip'; lg.drag = { ox: x - m[0], oy: y - m[1] }; canvas.style.cursor = 'grabbing'; dirty = true; }
+// where the lid moves during a shot, dragging it winds the shot to the moment the lid is at that angle: the camera comes
+// along and the animation stays as it was. Anywhere else, dragging sets the angle itself.
+function windShot() {
+  const p = inst.hinge.path, s = shotAt(playT); if (!s || state.tl.tracks[p]) return null;
+  const a = shotStart(s)[p], b = s.b[p]; if (a == null || b == null || Math.abs(a - b) < 1) return null;
+  const ease = EASE[s.ease || state.tl.ease] || EASE.inout, end = s.dur - 0.001, off = (t, want) => Math.abs(lerp(a, b, ease(t / s.dur)) - want);
+  return (want) => { let best = 0; for (let i = 1; i <= 80; i++) if (off(end * i / 80, want) < off(best, want)) best = end * i / 80; for (let d = end / 160; d > 0.0005; d /= 2) [-d, d].forEach((x) => { const t = clamp(best + x, 0, end); if (off(t, want) < off(best, want)) best = t; }); return s.t0 + best; };
+}
+// where the lid only rests during a shot, the new angle holds for that whole rest, not for one end of the shot
+function restEnds() {
+  const p = inst.hinge.path, L = shotsSorted(), at = L.indexOf(shotAt(playT)); if (at < 0 || state.tl.tracks[p]) return null;
+  const ends = L.flatMap((s) => [s.a, s.b]), now = getPath(state, p), same = (o) => o && o[p] != null && Math.abs(o[p] - now) < 0.6;
+  let i = at * 2, j = i + 1; while (i > 0 && same(ends[i - 1])) i--; while (j < ends.length - 1 && same(ends[j + 1])) j++; return ends.slice(i, j + 1).filter((o) => o[p] != null);
+}
+function startGrip(e) { const [x, y] = stagePoint(e), m = lg.g.m; setPlaying(false); drag.mode = 'grip'; lg.drag = { ox: x - m[0], oy: y - m[1], wind: windShot(), rest: restEnds() }; canvas.style.cursor = 'grabbing'; dirty = true; }
 function dragGrip(e) {
-  // the angle whose grip lands nearest the pointer, searched close to the current one so the lid never jumps
+  if (lg.tip) { lg.tip = false; store.set('diora.gripUsed', '1'); }
+  const w = lg.drag.wind, p = inst.hinge.path;
+  if (!w) { const a = gripAngle(e); if (lg.drag.rest) { setPath(state, p, a); lg.drag.rest.forEach((o) => { o[p] = a; }); } else liveSet(p, a); applyState(); syncControls(); return; }
+  // the camera moves with the shot, so look twice
+  for (let i = 0; i < 2; i++) { playT = w(gripAngle(e)); applyTimeline(playT); scene.updateMatrixWorld(); camera.updateMatrixWorld(); }
+  updateHead(); syncControls();
+}
+// the angle whose grip lands nearest the pointer, searched close to the current one so the lid never jumps
+function gripAngle(e) {
   const h = inst.hinge, [x, y] = stagePoint(e), tx = x - lg.drag.ox, ty = y - lg.drag.oy, now = getPath(state, h.path);
   const cost = (a) => { const m = gripAt(a).m; return Math.hypot(m[0] - tx, m[1] - ty); };
   let best = now, bc = cost(now);
   for (let k = -24; k <= 24; k++) { const a = clamp(now + k * 1.5, h.min, h.max), c = cost(a); if (c < bc) { bc = c; best = a; } }
   for (let st = 0.75; st > 0.04; st /= 2) [-st, st].forEach((s) => { const a = clamp(best + s, h.min, h.max), c = cost(a); if (c < bc) { bc = c; best = a; } });
   if (e.shiftKey) best = Math.round(best / 5) * 5;
-  if (best < 1.2) best = 0;
-  if (lg.tip) { lg.tip = false; store.set('diora.gripUsed', '1'); }
-  liveSet(h.path, +best.toFixed(1)); applyState(); syncControls();
+  return best < 1.2 ? 0 : +best.toFixed(1);
 }
 function gripHover(e) {
   const h = gripHit(e); if (h !== lg.hot) { lg.hot = h; drawGrip(); }
@@ -4458,7 +4487,7 @@ const TEMPLATES = {
   saas: { label: 'Flat browser', motion: 'scan', s: { device: { type: 'browser', finish: 'ivory', rotX: 0, rotY: 0 }, camera: { pitch: 0, yaw: 0, zoom: 1.12, fov: 22 }, light: { preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.1, keyColor: '#ffffff', shadow: 0.3, soft: 18 }, bg: { mode: 'preset', preset: 'ocean' } } },
   pills: { label: 'Phone on pills', motion: 'closeback', s: { device: { type: 'iphone17', finish: 'lavender', rotY: -16, rotX: 4 }, camera: { pitch: 4, zoom: 1.1 }, light: { preset: 'soft', keyAz: 25, keyEl: 55, keyInt: 1.2, keyColor: '#ffffff' }, bg: { mode: 'image', gallery: 'pillsBlue', blur: 6 } } },
   foldable: { label: 'Half-open foldable', motion: 'orbit', s: { device: { type: 'duo', finish: 'starWhite', rotY: -24, rotX: 6, fold: 132 }, camera: { pitch: 12, zoom: 1.05 }, light: { preset: 'soft', keyAz: 30, keyEl: 50, keyInt: 1.2, keyColor: '#ffffff', shadow: 0.35, soft: 16 }, bg: { mode: 'preset', preset: 'airy' } } },
-  neo: { label: 'Citrus MacBook Neo', motion: 'pullout', s: { device: { type: 'neo', finish: 'citrus', rotY: -24, lid: 110 }, camera: { pitch: 18, zoom: 1.08 }, surface: { type: 'gloss' }, light: {  preset: 'soft', keyAz: 30, keyEl: 45, keyInt: 1.3, keyColor: '#fff6e8', shadow: 0.4, soft: 14 }, bg: { mode: 'preset', preset: 'ocean' } } }
+  neo: { label: 'Citrus MacBook Neo', motion: 'pullout', s: { device: { type: 'neo', finish: 'citrus', rotY: -24, lid: 110 }, camera: { pitch: 18, zoom: 1.08 }, surface: { type: 'gloss' }, light: { preset: 'studio', keyAz: 30, keyEl: 45, keyInt: 0.9, env: 0.75, keyColor: '#fff6e8', shadow: 0.4, soft: 14 }, bg: { mode: 'preset', preset: 'ocean' } } }
 };
 let tplShadow = (store.get('diora.tplShadow') ?? store.get('vitrine.tplShadow')) === '1';
 function templateState(t, st) {

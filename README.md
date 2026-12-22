@@ -32,7 +32,7 @@ On 1655.studio the page opens at `/labs/diora`, with no trailing slash, so `src/
 
 ## Put it online
 
-- **Vercel:** this repo is connected to the `diora` project, so every push to `main` deploys by itself. For a fresh project, import the repo at vercel.com/new with framework preset Other, no build command and the output directory left empty.
+- **Vercel:** the site is served by the `diora` project. Pushing to `main` does not deploy by itself at the moment, so after a push start a production deployment of the latest commit in Vercel. For a fresh project, import the repo at vercel.com/new with framework preset Other, no build command and the output directory left empty.
 - **Cloudflare Pages:** Workers & Pages, then Create, then Pages, then connect this repo. No build command, output directory `/`.
 
 ## Outside code

@@ -40,3 +40,5 @@ On 1655.studio the page opens at `/labs/diora`, with no trailing slash, so `src/
 The 3D engine (three.js 0.147.0, MIT licence) loads from the jsDelivr CDN, and the Geist and Geist Mono fonts (SIL Open Font Licence) load from Google Fonts, so the page needs an internet connection.
 
 The light a screen throws on its keyboard and table uses the linearly transformed cosines method by Heitz, Dupuy, Hill and Neubelt. Its lookup table inside `src/app.js` is resampled from the one in three.js (MIT licence).
+
+The iPhone Duo's folding picture (it stays in place while the glass swings, blurs and darkens towards the moving edge, then settles) follows Apple's demo, hands-on photos and [Empirical Health's](https://www.empirical.health/) published reconstruction. The code is Diora's own and the amounts are matched by eye.

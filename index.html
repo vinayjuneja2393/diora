@@ -593,7 +593,7 @@ kbd { display: inline-block; min-width: 24px; padding: 3px 7px; border-radius: 6
 <noscript><h2>Diora: free 3D device mockups in your browser</h2>
 <p>Diora puts your screens on real 3D devices, as a still or a moving shot. It’s free, runs in your browser, and needs no sign-up. It does need JavaScript, so please turn it on to use the tool.</p>
 <h2>How it works</h2>
-<ol><li>Pick a device such as a phone, tablet, laptop, watch or browser window, then drop in a screenshot or a video.</li><li>Set the shot: turn the device, frame the camera, pick the light and a background, or start from one of 17 templates. Camera moves and a keyframe timeline animate it.</li><li>Export a PNG, JPG or WebP up to 5K, with a transparent background if you want one, or an MP4 or WebM video up to 4K at 24, 30 or 60 fps.</li></ol>
+<ol><li>Pick a device such as a phone, tablet, laptop, watch or browser window, then drop in a screenshot or a video.</li><li>Set the shot: turn the device, frame the camera, pick the light and a background, or start from one of 18 templates. Camera moves and a keyframe timeline animate it.</li><li>Export a PNG, JPG or WebP up to 5K, with a transparent background if you want one, or an MP4 or WebM video up to 4K at 24, 30 or 60 fps.</li></ol>
 <p>Use it for app launches, case study covers and portfolio shots.</p>
 <h2>More free tools from 1655 Studio</h2>
 <ul>
@@ -729,7 +729,7 @@ const store = {
 };
 
 const DEFAULTS = {
-  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, sample: 'app', glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
+  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, foldBlur: 'auto', sample: 'app', glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
     island: true, corners: null, screenRadius: 0.12, fingers: true, screenKey: null, statusBar: false, statusTone: 'dark', radius: 0.06, border: 0.025, cropL: 0, cropR: 0, cropT: 0, cropB: 0 },
   camera: { yaw: 0, pitch: 6, roll: 0, zoom: 1, panX: 0, panY: 0, fov: 30 },
   surface: { type: 'none', reflect: 1 },
@@ -1017,15 +1017,20 @@ function addPixels(m) {
     Object.assign(sh.uniforms, PIXU);
     sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec2 vSU;'), '#include <begin_vertex>', '#include <begin_vertex>\nvSU = uv;');
     let f = need(sh.fragmentShader, '#include <common>', `#include <common>
+      #if defined(DECODE_VIDEO_TEXTURE)
+        #define PX_DECODE(c) c = mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))))
+      #else
+        #define PX_DECODE(c)
+      #endif
       varying vec2 vSU; uniform vec2 uPix; uniform float uOled, uPixOn; uniform mat3 uvTransform;
       float pxDot(vec2 p, vec2 r, float aa) { float d = length(p / r) - 1.0; return 1.0 - smoothstep(-aa, aa, d); }
       float pxDia(vec2 p, float r, float aa) { float d = (abs(p.x) + abs(p.y)) / r - 1.0; return 1.0 - smoothstep(-aa, aa, d); }
       float pxBar(vec2 p, vec2 h, float aa) { vec2 q = abs(p) - h + 0.05; return 1.0 - smoothstep(0.05 - aa, 0.05 + aa, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)); }`);
     // how big a display pixel is on the picture decides how far the dots separate
-    f = need(f, '#include <map_fragment>', `vec4 pxBase = texture2D(map, vUv); vec2 pp = vSU * uPix, fw = fwidth(pp); float per = 1.0 / max(max(fw.x, fw.y), 1e-5), pk = uPixOn * smoothstep(3.0, 7.5, per);
+    f = need(f, '#include <map_fragment>', `vec4 pxBase = texture2D(map, vUv); PX_DECODE(pxBase.rgb); vec2 pp = vSU * uPix, fw = fwidth(pp); float per = 1.0 / max(max(fw.x, fw.y), 1e-5), pk = uPixOn * smoothstep(3.0, 7.5, per);
       if (pk > 0.001) {
         vec2 c = floor(pp), q = fract(pp) - 0.5; float aa = clamp(1.6 / per, 0.02, 0.5); vec3 e = vec3(0.0);
-        vec3 col = texture2DLodEXT(map, (uvTransform * vec3((c + 0.5) / uPix, 1.0)).xy, 0.0).rgb;
+        vec3 col = texture2DLodEXT(map, (uvTransform * vec3((c + 0.5) / uPix, 1.0)).xy, 0.0).rgb; PX_DECODE(col);
         if (uOled > 0.5) {
           // green on every pixel, red and blue taking turns between them
           e.g = pxDot(q - vec2(0.0, 0.0), vec2(0.17, 0.235), aa * 2.6) * 1.05;
@@ -1048,8 +1053,12 @@ function makeMats() {
     ring: P({ color: 0x9a9da3, metalness: 1, roughness: 0.2 }),
     lens: P({ color: 0x0a0d14, metalness: 0.3, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02 }),
     flash: new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.25, metalness: 0 }),
-    key: P({ color: 0x111214, roughness: 0.58, metalness: 0, specularIntensity: 0.5 }),
-    well: P({ color: 0x060607, roughness: 0.9, metalness: 0, specularIntensity: 0.25 }),
+    key: P({ color: 0x0e0f11, roughness: 0.5, metalness: 0, specularIntensity: 0.34 }),
+    well: P({ color: 0x050506, roughness: 0.62, metalness: 0, specularIntensity: 0.22 }),
+    // what shines through round the caps and through the legends when the keyboard is lit
+    keyGlow: new T.MeshBasicMaterial({ color: 0x000000 }),
+    touchId: P({ color: 0x0b0b0c, roughness: 0.3, metalness: 0, specularIntensity: 0.7 }), touchRing: P({ color: 0x2c2d31, roughness: 0.28, metalness: 1 }),
+    padLine: new T.MeshStandardMaterial({ color: 0x050506, roughness: 0.9, metalness: 0 }),
     pad: P({ metalness: 0.7, roughness: 0.36 }),
     band: P({ metalness: 0, roughness: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.6 }),
     card: P({ metalness: 0, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
@@ -1068,7 +1077,7 @@ function makeMats() {
     camGlint: new T.MeshBasicMaterial({ color: 0x6f7c99, transparent: true, opacity: 0.55 }),
     legend: new T.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.7, metalness: 0, transparent: true, depthWrite: false }),
     grille: new T.MeshBasicMaterial({ color: 0x0b0c0e, transparent: true, depthWrite: false }),
-    screen: new T.MeshBasicMaterial({ color: 0xffffff }),
+    screen: new T.MeshBasicMaterial({ color: 0xffffff }), cover: new T.MeshBasicMaterial({ color: 0xffffff }),
     glare: P({ color: 0x000000, metalness: 0, roughness: 0.04, transparent: true, depthWrite: false }),
     // camera hardware: rings take the finish colour (set in applyFinish), polished brighter than the body
     lensRing: P({ metalness: 1, roughness: 0.17, clearcoat: 0.3, clearcoatRoughness: 0.2 }),
@@ -1090,7 +1099,9 @@ function makeMats() {
     magFloor: P({ color: 0x8d9095, metalness: 1, roughness: 0.38 }),
     pin: P({ color: 0xe2e2e4, metalness: 1, roughness: 0.22 })
   };
-  if (isGL2) addPixels(M.screen);
+  // the legend sheet holds one channel: how much of the letter is there
+  M.legend.customProgramCacheKey = () => 'legend'; M.legend.onBeforeCompile = (sh) => { sh.fragmentShader = need(sh.fragmentShader, '#include <alphamap_fragment>', 'diffuseColor.a *= texture2D(alphaMap, vUv).r;'); };
+  if (isGL2) { addPixels(M.screen); addPixels(M.cover); }
   M.lensLook = lensMaterial(); M.ringShade = ringShadeMaterial();
   M.flash.map = flashTex(); M.flash.color.set(0xffffff);
   // the pupil sits a hair above the curved element: offset its depth so it never flickers
@@ -1130,17 +1141,111 @@ function bottomEdge(g, M, H, D, holes = 6) {
     if (i < Math.ceil(holes / 2)) g.add(onFace(new T.Shape().absarc(0, 0, 0.62, 0, Math.PI * 2), M.hole, '-y', -8.5 - i * 1.9, by, 0));
   }
 }
-let legendTex = null;
-function keyLegendAtlas(labels) {
-  if (legendTex) return legendTex;
-  const c = document.createElement('canvas'); c.width = c.height = 2048; const x = c.getContext('2d');
-  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  labels.forEach((t, i) => {
-    const cx = (i % 16) * 128 + 64, cy = Math.floor(i / 16) * 128 + 64;
-    x.font = `600 ${t.length > 1 ? (t.length > 4 ? 26 : 32) : 62}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-    x.fillText(t, cx, cy + 2);
+/* Key legends. Every letter, sign and word is drawn once on one sheet, big enough for close-ups: square cells of
+   5.6 mm for signs, wide ones of 16.8 × 4.2 mm for words. "word>" is set against the right edge, "word=" centred. */
+const LEG = { tex: null, at: new Map(), W: 4096, H: 2048, sign: 5.6, word: [16.8, 4.2] };
+const LEG_ICONS = {
+  // 24 × 24 drawings; F fills, everything else is a line
+  sunS: 'M12 9.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M12 5.6v.1M12 18.3v.1M5.6 12h.1M18.3 12h.1M7.5 7.5v.1M16.5 7.5v.1M7.5 16.4v.1M16.5 16.4v.1',
+  sunL: 'M12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2M12 3.4v2M12 18.6v2M3.4 12h2M18.6 12h2M5.9 5.9l1.4 1.4M16.7 16.7l1.4 1.4M5.9 18.1l1.4-1.4M16.7 7.3l1.4-1.4',
+  mission: 'M3.5 6.5h9v5h-9zM3.5 14h5.5v4H3.5zM11.5 14h9v4h-9zM15 6.5h5.5v5H15z', search: 'M10.6 4.8a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2M14.7 14.7l5 5',
+  mic: 'M12 3.8a2.7 2.7 0 0 0-2.7 2.7v5a2.7 2.7 0 0 0 5.4 0v-5A2.7 2.7 0 0 0 12 3.8M6.6 11.3a5.4 5.4 0 0 0 10.8 0M12 16.8v3.4', moon: 'M19.4 14.4A8 8 0 0 1 9.6 4.6a8 8 0 1 0 9.8 9.8z',
+  rew: 'FM11.6 6.6v10.8L3.4 12zM20.2 6.6v10.8L12 12z', pp: 'FM3.4 6.6v10.8L12 12zM14.2 6.6h2v10.8h-2zM18.4 6.6h2v10.8h-2z', ff: 'FM3.8 6.6v10.8L12 12zM12.4 6.6v10.8l8.2-5.4z',
+  mute: 'M5 9.8h3l4-3.4v11.2l-4-3.4H5zM15.4 9.6l4.6 4.8M20 9.6l-4.6 4.8', volD: 'M5 9.8h3l4-3.4v11.2l-4-3.4H5zM15.2 9.6a3.6 3.6 0 0 1 0 4.8', volU: 'M4 9.8h3l4-3.4v11.2l-4-3.4H4zM14.2 9.6a3.6 3.6 0 0 1 0 4.8M16.8 7.4a7 7 0 0 1 0 9.2',
+  globe: 'M12 3.6a8.4 8.4 0 1 0 0 16.8a8.4 8.4 0 1 0 0-16.8M3.6 12h16.8M12 3.6c-5 4.6-5 12.2 0 16.8M12 3.6c5 4.6 5 12.2 0 16.8M5.2 7.6h13.6M5.2 16.4h13.6',
+  cmd: 'M9 9V6.4A2.6 2.6 0 1 0 6.4 9H17.6A2.6 2.6 0 1 0 15 6.4V17.6A2.6 2.6 0 1 0 17.6 15H6.4A2.6 2.6 0 1 0 9 17.6z', opt: 'M4 6.6h4.6l6.8 11H20M14.4 6.6H20', ctl: 'M6 13.6l6-6 6 6',
+  up: 'FM12 7.6l5 8H7z', down: 'FM12 16.4l-5-8h10z', left: 'FM7.6 12l8-5v10z', right: 'FM16.4 12l-8-5v10z', dot: 'FM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4', lock: 'FM8 11h8v6.4H8zM9.2 11V8.8a2.8 2.8 0 0 1 5.6 0V11h-1.4V8.8a1.4 1.4 0 0 0-2.8 0V11z'
+};
+const LEG_FONT = '"Geist", -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif';
+function drawLegends() {
+  const c = LEG.canvas, x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, LEG.W, LEG.H); x.fillStyle = x.strokeStyle = '#fff'; x.lineJoin = x.lineCap = 'round';
+  LEG.at.forEach(([u, v, wide], id) => {
+    if (wide) {
+      const k = 512 / LEG.word[0], t = id.replace(/[>=]$/, ''), al = id.slice(-1); x.font = `500 ${(/^F\d/.test(t) ? 2.5 : 3.15) * k}px ${LEG_FONT}`; x.textBaseline = 'alphabetic';
+      x.textAlign = al === '>' ? 'right' : al === '=' ? 'center' : 'left'; x.fillText(t, u + (al === '>' ? 512 - 0.4 * k : al === '=' ? 256 : 0.4 * k), v + 92); return;
+    }
+    const k = 256 / LEG.sign, ic = LEG_ICONS[id];
+    if (ic) { x.save(); const z = 4.3 * k / 24; x.translate(u + 128 - 12 * z, v + 128 - 12 * z); x.scale(z, z); x.lineWidth = 1.45; const p = new Path2D(ic.replace(/^F/, '')); if (ic[0] === 'F') x.fill(p); else x.stroke(p); x.restore(); return; }
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `500 ${4.7 * k}px ${LEG_FONT}`; const m = x.measureText(id), low = /[,.'"`~^*_\-=+]/.test(id);
+    // letters and digits share a baseline; small signs are centred on their own height
+    x.fillText(id, u + 128, v + 128 + (low ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : 4.7 * k * 0.355));
   });
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; legendTex = t; return t;
+}
+function legendSheet(ids) {
+  if (LEG.tex) return LEG.tex;
+  const wide = (id) => /^(F\d+|[a-z ]{2,}[>=]?)=?$/.test(id) && !LEG_ICONS[id], list = [...new Set(ids)]; let n = 0, m = 0;
+  list.forEach((id) => { if (wide(id)) { LEG.at.set(id, [(m % 8) * 512, 1536 + Math.floor(m / 8) * 128, true]); m++; } else { LEG.at.set(id, [(n % 16) * 256, Math.floor(n / 16) * 256, false]); n++; } });
+  LEG.canvas = document.createElement('canvas'); LEG.canvas.width = LEG.W; LEG.canvas.height = LEG.H; drawLegends();
+  const t = LEG.tex = makeTex(LEG.canvas, false); if (isGL2) t.format = T.RedFormat;
+  // the page's own typeface may arrive after the first drawing
+  if (document.fonts && document.fonts.load) document.fonts.load(`500 64px "Geist"`).then((f) => { if (f.length) { drawLegends(); t.needsUpdate = true; dirty = true; } }).catch(() => {});
+  return t;
+}
+function legendQuad(id, x, y, z) {
+  const [u, v, wide] = LEG.at.get(id), [w, h] = wide ? LEG.word : [LEG.sign, LEG.sign], g = new T.PlaneGeometry(w, h), uv = g.attributes.uv, pw = wide ? 512 : 256, ph = wide ? 128 : 256;
+  for (let q = 0; q < 4; q++) uv.setXY(q, (u + uv.getX(q) * pw) / LEG.W, 1 - (v + (1 - uv.getY(q)) * ph) / LEG.H);
+  return [g, new T.Matrix4().setPosition(x, y, z)];
+}
+/* The MacBook keyboard, measured on Apple's top views of the 14 and 16-inch: keys 19.0 × 18.6 mm apart, caps 16 mm
+   square with 1.7 mm corners, each rising out of its own cut-out in a dark plate that sits below the metal deck.
+   A row is a list of [width in keys, legends]; a legend is [id, x, y] in mm from the middle of the cap, where L and R
+   stand for the left and right edge. */
+const KB = { px: 19, py: 18.6, cap: 16, r: 1.7, well: [279.4, 114.6, 6], plate: -0.72, floor: -1.9, top: -0.04, dish: 0.07 };
+const KB_ROWS = (() => {
+  const one = (c) => [1, [[c, 0, 0]]], two = (a, b) => [1, [[a, 0, 3.4], [b, 0, -3.3]]], fn = (i, n) => [1, [[i, 0, 2.1], ['F' + n + '=', 0, -4.1]]], L = -99, R = 99;
+  return [
+    [[1.5, [['esc', L, -4.6]]], ...['sunS', 'sunL', 'mission', 'search', 'mic', 'moon', 'rew', 'pp', 'ff', 'mute', 'volD', 'volU'].map((i, k) => fn(i, k + 1)), [1, 'touch']],
+    [two('~', '`'), two('!', '1'), two('@', '2'), two('#', '3'), two('$', '4'), two('%', '5'), two('^', '6'), two('&', '7'), two('*', '8'), two('(', '9'), two(')', '0'), two('_', '-'), two('+', '='), [1.5, [['delete>', R, -4.6]]]],
+    [[1.5, [['tab', L, -4.6]]], ...[...'QWERTYUIOP'].map(one), two('{', '['), two('}', ']'), two('|', '\\')],
+    [[1.75, [['dot', -13.6, 4.8], ['caps lock', L, -4.6]]], ...[...'ASDFGHJKL'].map(one), two(':', ';'), two('"', "'"), [1.75, [['return>', R, -4.6]]]],
+    [[2.25, [['shift', L, -4.6]]], ...[...'ZXCVBNM'].map(one), two('<', ','), two('>', '.'), two('?', '/'), [2.25, [['shift>', R, -4.6]]]],
+    [[1, [['fn>', R, 3.4], ['globe', -4.9, -4.4]]], [1, [['ctl', 4.6, 4.2], ['control=', 0, -4.6]]], [1, [['opt', 4.6, 4.2], ['option=', 0, -4.6]]], [1.25, [['cmd', 7, 4.2], ['command=', 0.6, -4.6]]], [5, []],
+      [1.25, [['cmd', -7, 4.2], ['command=', -0.6, -4.6]]], [1, [['opt', -4.6, 4.2], ['option=', 0, -4.6]]], [1, 'left'], [1, 'updown'], [1, 'right']]
+  ];
+})();
+// a cap: straight sides leaning in a little, a tight round-over, and a top that dips slightly towards the middle
+function keycap(w, h) {
+  let pts = rrShape(w, h, KB.r, 2, 7).getPoints(); if (pts[0].distanceTo(pts[pts.length - 1]) < 1e-6) pts.pop(); if (T.ShapeUtils.isClockWise(pts)) pts.reverse();
+  const b = 0.36, zt = KB.top, rings = [[-0.1, KB.floor + 0.15], [0, zt - b]], K = 4, out = [], L = pts.length;
+  for (let k = 1; k <= K; k++) { const a = k / K * Math.PI / 2; rings.push([b * (1 - Math.cos(a)), zt - b + b * Math.sin(a)]); }
+  const loops = rings.map(([o, z]) => offsetLoop(pts, -o).map((p) => [p.x, p.y, z])), edge = loops[loops.length - 1];
+  [0.8, 0.5, 0.2].forEach((t) => loops.push(edge.map(([x, y]) => [x * t, y * t, zt - KB.dish * (1 - t * t)])));
+  for (let j = 0; j < loops.length - 1; j++) for (let i = 0; i < L; i++) { const n = (i + 1) % L, a = loops[j][i], c = loops[j][n], d = loops[j + 1][n], e = loops[j + 1][i]; out.push(...a, ...c, ...d, ...a, ...d, ...e); }
+  const last = loops[loops.length - 1]; for (let i = 0; i < L; i++) out.push(...last[i], ...last[(i + 1) % L], 0, 0, zt - KB.dish);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(out, 3)); return smoothNormals(g, 60);
+}
+const loopOf = (w, h, r, seg = 8, cx = 0, cy = 0) => { let p = rrShape(w, h, r, 2, seg).getPoints(); if (p[0].distanceTo(p[p.length - 1]) < 1e-6) p.pop(); if (T.ShapeUtils.isClockWise(p)) p.reverse(); return p.map((q) => new T.Vector2(q.x + cx, q.y + cy)); };
+// everything in keyboard space: x to the right, y towards the hinge, z up from the deck
+function buildKeyboard(M, touchId) {
+  const kb = new T.Group(), [ww, wh, wr] = KB.well, caps = [], marks = [], holes = [], cache = {}, at = (x, y, z = 0) => new T.Matrix4().setPosition(x, y, z);
+  const cap = (x, y, w, h) => caps.push([cache[w + 'x' + h] || (cache[w + 'x' + h] = keycap(w, h)), at(x, y)]), hole = (x, y, w, h) => holes.push(loopOf(w + 0.84, h + 0.84, KB.r + 0.4, 6, x, y));
+  legendSheet(KB_ROWS.flat().flatMap(([, l]) => (Array.isArray(l) ? l.map((q) => q[0]) : [])).concat(['up', 'down', 'left', 'right', 'lock']));
+  const mark = (id, x, y, kx, ky, w, h) => { const t = Math.max(Math.abs(x) / (w / 2), Math.abs(y) / (h / 2)); marks.push(legendQuad(id, kx + x, ky + y, KB.top - KB.dish * Math.max(0, 1 - t * t) + 0.03)); };
+  KB_ROWS.forEach((row, ri) => {
+    const y = (2.5 - ri) * KB.py; let x = -14.5 * KB.px / 2;
+    row.forEach(([u, leg]) => {
+      const w = u * KB.px - (KB.px - KB.cap), h = KB.cap, cx = x + u * KB.px / 2, half = h / 2 - 0.25; x += u * KB.px;
+      if (leg === 'left' || leg === 'right') { const cy = y - h / 2 + half / 2; cap(cx, cy, w, half); hole(cx, cy, w, half); mark(leg, 0, 0, cx, cy, w, half); return; }
+      cap(cx, y + (leg === 'updown' ? h / 2 - half / 2 : 0), w, leg === 'updown' ? half : h); hole(cx, y, w, h);
+      if (leg === 'updown') { cap(cx, y - h / 2 + half / 2, w, half); mark('up', 0, 0, cx, y + h / 2 - half / 2, w, half); mark('down', 0, 0, cx, y - h / 2 + half / 2, w, half); return; }
+      if (leg === 'touch') {
+        if (!touchId) { mark('lock', 0, 0, cx, y, w, h); return; }
+        const ring = mk(new T.RingGeometry(5.05, 5.4, 64), M.touchRing, false), disc = mk(new T.CircleGeometry(5.05, 64), M.touchId, false); ring.position.set(cx, y, KB.top + 0.012); disc.position.set(cx, y, KB.top + 0.01); kb.add(ring, disc); return;
+      }
+      leg.forEach(([id, lx, ly]) => { const side = Math.abs(lx) > 50; mark(id, side ? Math.sign(lx) * (w / 2 - 1.6 - LEG.word[0] / 2) : lx, ly, cx, y, w, h); });
+      // the little ridges that index fingers feel for
+      if (leg.length && (leg[0][0] === 'F' || leg[0][0] === 'J')) caps.push([cache.ridge || (cache.ridge = slab(3.4, 0.5, 0.3, 0.24, 0.12, 2, 6, 3)), at(cx, y - 4.9, KB.top - 0.04)]);
+    });
+  });
+  kb.add(mk(joined(caps), M.key, false)); const lm = new T.Mesh(joined(marks), M.legend); lm.renderOrder = 2; kb.add(lm);
+  const ps = new T.Shape(loopOf(ww - 0.02, wh - 0.02, wr, 10)); holes.forEach((h) => ps.holes.push(new T.Path(h.slice().reverse())));
+  const plate = new T.ExtrudeGeometry(ps, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelOffset: -0.12, bevelSegments: 2, curveSegments: 1 }); plate.translate(0, 0, KB.plate - 0.62);
+  kb.add(mk(smoothNormals(plate, 50), M.well, false)); const fl = mk(new T.PlaneGeometry(ww - 4, wh - 4), M.keyGlow, false); fl.position.z = KB.floor; kb.add(fl);
+  // the edge of the metal: a fine chamfer that catches the light, then a dark wall down to the plate
+  const inner = loopOf(ww, wh, wr, 10), outer = offsetLoop(inner, 0.3), rim = [], wall = [], q = (arr, a, b, za, zb) => a.forEach((p, i) => { const n = (i + 1) % a.length, A0 = [p.x, p.y, za], A1 = [a[n].x, a[n].y, za], B0 = [b[i].x, b[i].y, zb], B1 = [b[n].x, b[n].y, zb]; arr.push(...A0, ...A1, ...B1, ...A0, ...B1, ...B0); });
+  q(rim, outer, inner, 0, -0.3); q(wall, inner, inner, -0.3, KB.plate - 0.3);
+  [[rim, M.frame], [wall, M.well]].forEach(([arr, m]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); kb.add(mk(smoothNormals(g, 35), m, false)); });
+  kb.userData.cut = outer; return kb;
 }
 function dotGrille(w, h, pitch) {
   const c = document.createElement('canvas'); const s = 8;
@@ -1444,7 +1549,8 @@ function profileSlab(w, h, r, t, rt, rb, n = 2, seg = 18, holes = []) {
   // caps: the outline pulled in by each round-over
   [[prof[prof.length - 1], 1], [prof[0], -1]].forEach(([[o, z], s]) => {
     const capShape = new T.Shape(pts.map((p, i) => new T.Vector2(p.x - nrm[i].x * o, p.y - nrm[i].y * o)));
-    if (s > 0) holes.forEach(([hx, hy, hr]) => capShape.holes.push(new T.Path().absarc(hx, hy, hr, 0, Math.PI * 2, true)));
+    // a hole is a circle [x, y, radius] through the slab, or an outline cut from the top face only
+    if (s > 0) holes.forEach((q) => capShape.holes.push(q[0].isVector2 ? new T.Path(q.slice().reverse()) : new T.Path().absarc(q[0], q[1], q[2], 0, Math.PI * 2, true)));
     const cap = new T.ShapeGeometry(capShape, 64);
     const cp = cap.attributes.position, ix = cap.index.array;
     for (let k = 0; k < ix.length; k += 3) {
@@ -1454,7 +1560,7 @@ function profileSlab(w, h, r, t, rt, rb, n = 2, seg = 18, holes = []) {
     cap.dispose();
   });
   // hole walls, facing into the hole
-  holes.forEach(([hx, hy, hr]) => {
+  holes.filter((q) => !q[0].isVector2).forEach(([hx, hy, hr]) => {
     const N = 64, P2 = (k, z) => [hx + hr * Math.cos(k / N * Math.PI * 2), hy + hr * Math.sin(k / N * Math.PI * 2), z];
     for (let k = 0; k < N; k++) { const a = P2(k, t / 2), b = P2(k + 1, t / 2), c = P2(k + 1, -t / 2), d = P2(k, -t / 2); tri(a, b, c); tri(a, c, d); }
   });
@@ -1556,11 +1662,11 @@ function portFace(M, rect, axis, sign, at, ports, faceMat) {
 // Base and lid thickness add up to the closed height with 0.3 mm between them.
 const LAPTOPS = {
   // the 14-inch base and lid split (11.4 + 3.8 of the 15.5 mm) is measured on Apple's side photo; the 16-inch uses the same split of its 16.8 mm
-  mbp14: { W: 312.6, Dp: 221.2, Tk: 11.4, Lt: 3.8, Hl: 215, R: 9, ppi: 254, res: [3024, 1964], top: 5.2, notch: [32, 6.6], grilles: [12, 108], pad: [130, 78], ports: 'pro', edge: [0.6, 4.5] },
-  mbp16: { W: 355.7, Dp: 248.1, Tk: 12.4, Lt: 4.1, Hl: 242, R: 9.5, ppi: 254, res: [3456, 2234], top: 5.2, notch: [32, 6.6], grilles: [24, 132], pad: [160, 98], ports: 'pro', edge: [0.6, 4.9] },
-  air13: { W: 304.1, Dp: 215, Tk: 7.6, Lt: 3.4, Hl: 209, R: 9, ppi: 224, res: [2560, 1664], top: 5.0, notch: [30, 6.2], pad: [121, 79], ports: 'air', edge: [0.5, 3.2] },
-  air15: { W: 340.4, Dp: 237.6, Tk: 7.8, Lt: 3.4, Hl: 231, R: 9.5, ppi: 224, res: [2880, 1864], top: 5.0, notch: [30, 6.2], pad: [135, 86], ports: 'air', edge: [0.5, 3.2] },
-  neo: { W: 297.5, Dp: 206.4, Tk: 8.5, Lt: 3.9, Hl: 200, R: 10, ppi: 219, res: [2408, 1506], top: 8.4, notch: null, pad: [116, 74], ports: 'neo', edge: [0.6, 3.4] }
+  mbp14: { W: 312.6, Dp: 221.2, Tk: 11.4, Lt: 3.8, Hl: 215, R: 9, ppi: 254, res: [3024, 1964], top: 5.2, notch: [32, 6.6], grilles: [12, 108], pad: [130, 80.9], kb: 74, padGap: 5.2, ports: 'pro', edge: [0.6, 4.5] },
+  mbp16: { W: 355.7, Dp: 248.1, Tk: 12.4, Lt: 4.1, Hl: 242, R: 9.5, ppi: 254, res: [3456, 2234], top: 5.2, notch: [32, 6.6], grilles: [24, 132], pad: [160.4, 99.8], kb: 81.6, padGap: 6, ports: 'pro', edge: [0.6, 4.9] },
+  air13: { W: 304.1, Dp: 215, Tk: 7.6, Lt: 3.4, Hl: 209, R: 9, ppi: 224, res: [2560, 1664], top: 5.0, notch: [30, 6.2], pad: [121, 79], kb: 69, padGap: 6, ports: 'air', edge: [0.5, 3.2] },
+  air15: { W: 340.4, Dp: 237.6, Tk: 7.8, Lt: 3.4, Hl: 231, R: 9.5, ppi: 224, res: [2880, 1864], top: 5.0, notch: [30, 6.2], pad: [135, 86], kb: 77, padGap: 6, ports: 'air', edge: [0.5, 3.2] },
+  neo: { W: 297.5, Dp: 206.4, Tk: 8.5, Lt: 3.9, Hl: 200, R: 10, ppi: 219, res: [2408, 1506], top: 8.4, notch: null, pad: [116, 74], kb: 66, padGap: 6, noTouch: true, ports: 'neo', edge: [0.6, 3.4] }
 };
 // Port openings, measured on Apple's side photos: [kind, mm from the back edge to the centre, mm from the top of the base to the centre].
 // Opening sizes (w × h, before the chamfered entry) come from the same photos.
@@ -1571,9 +1677,9 @@ const PORTS = {
   neo: { left: [['usbc', 23.8, 2.9], ['usbc', 39.2, 2.9]], right: [['slot', 35, 2.9], ['jack', 55, 2.9]] }
 };
 function buildLaptop(M, S) {
-  const g = new T.Group(), { W, Dp, Tk, Lt, Hl } = S, top = Tk / 2;
+  const g = new T.Group(), { W, Dp, Tk, Lt, Hl } = S, top = Tk / 2, wellZ = -Dp / 2 + S.kb, kb = buildKeyboard(M, !S.noTouch);
   // the base: a small round-over along the top, a long curve underneath, a straight band between
-  const [rt, rb] = S.edge, baseGeo = profileSlab(W, Dp, S.R, Tk, rt, rb, 2.2, 18);
+  const [rt, rb] = S.edge, baseGeo = profileSlab(W, Dp, S.R, Tk, rt, rb, 2.2, 18, [kb.userData.cut.map((p) => new T.Vector2(p.x, p.y - wellZ))]);
   const base = mk(baseGeo, M.frame); base.rotation.x = -Math.PI / 2; g.add(base);
   // ports are real openings: the flat part of each side is replaced by a face with holes and sockets behind
   [['left', -1], ['right', 1]].forEach(([side, sx]) => {
@@ -1581,56 +1687,16 @@ function buildLaptop(M, S) {
     const list = PORTS[S.ports][side].map(([kind, d, dt]) => { const [w, h, depth, chamfer] = PORT_SIZE[kind]; return { kind, w, h, depth, chamfer, u: Dp / 2 - d, v: top - dt }; });
     base.add(portFace(M, rect, 'x', sx, W / 2, list, M.frame));
   });
-  const wellZ = -Dp / 2 + 68.1;
-  const well = new T.Mesh(new T.ShapeGeometry(rrShape(276, 112, 5, 2, 10)), M.well); well.rotation.x = -Math.PI / 2; well.position.set(0, top + 0.02, wellZ); g.add(well);
-  const u = 18.6, gap = 2.7;
-  const rows = [
-    { h: 0.55, k: Array(14).fill(14.5 / 14) },
-    { h: 1, k: [...Array(13).fill(1), 1.5] },
-    { h: 1, k: [1.5, ...Array(13).fill(1)] },
-    { h: 1, k: [1.8, ...Array(11).fill(1), 1.7] },
-    { h: 1, k: [2.3, ...Array(10).fill(1), 2.2] },
-    { h: 1, k: [1, 1, 1, 1.25, 5, 1.25, 1, 1, 1, 1] }
-  ];
-  const LEG = [
-    ['esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', '⏻'],
-    ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'delete'],
-    ['tab', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'],
-    ['caps', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", 'return'],
-    ['shift', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', 'shift'],
-    ['fn', 'ctrl', 'alt', '', '', '', 'alt', '◀', '▼', '▶']
-  ];
-  const flatLabels = [...new Set(LEG.flat().filter(Boolean))];
-  M.legend.map = keyLegendAtlas(flatLabels);
-  const cache = {}, caps = [], marks = [], lie = (x, y, z) => new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y, z); let zc = wellZ - 56 + 4.5;
-  rows.forEach((r, ri) => {
-    const rh = r.h * u; let x = -14.5 * u / 2;
-    r.k.forEach((kw, ki) => {
-      const w = kw * u, id = w.toFixed(2) + 'x' + rh.toFixed(2);
-      const geo = cache[id] || (cache[id] = slab(w - gap, rh - gap, 1.2, 2.2, 0.42, 2, 10, 4));
-      caps.push([geo, lie(x + w / 2, top + 0.05, zc + rh / 2)]);
-      const label = LEG[ri][ki];
-      if (label) {
-        const idx = flatLabels.indexOf(label), s = Math.min(rh - gap - 1.5, 11) * (label.length > 1 ? 1 : 0.8);
-        const pg = new T.PlaneGeometry(s, s), uv = pg.attributes.uv;
-        const u0 = (idx % 16) / 16, v0 = 1 - (Math.floor(idx / 16) + 1) / 16;
-        for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) / 16, v0 + uv.getY(q) / 16);
-        const lx = kw > 1.2 && ri > 0 ? x + (label === 'return' || label === 'delete' || (label === 'shift' && ki > 0) ? w - s / 2 - 2.4 : s / 2 + 2.4) : x + w / 2;
-        marks.push([pg, lie(lx, top + 0.67, zc + rh / 2)]);
-      }
-      x += w;
-    });
-    zc += rh;
-  });
-  g.add(mk(joined(caps), M.key, false)); const lm = new T.Mesh(joined(marks), M.legend); lm.renderOrder = 2; g.add(lm);
+  kb.rotation.x = -Math.PI / 2; kb.position.set(0, top, wellZ); g.add(kb);
   if (S.grilles) {
     // speaker grilles fill the margins beside the keyboard on the Pro models
-    const [gw, gl] = S.grilles, gx = (W / 2 + 138) / 2;
+    const [gw, gl] = S.grilles, gx = (W / 2 + KB.well[0] / 2) / 2;
     M.grille.map = dotGrille(gw, gl, 1.5);
     [-1, 1].forEach((sx) => { const gr = new T.Mesh(new T.PlaneGeometry(gw, gl), M.grille); gr.rotation.x = -Math.PI / 2; gr.position.set(sx * gx, top + 0.03, wellZ); g.add(gr); });
   }
   const [pw, ph] = S.pad;
-  const pad = new T.Mesh(new T.ShapeGeometry(rrShape(pw, ph, 7, 2, 12)), M.pad); pad.rotation.x = -Math.PI / 2; pad.position.set(0, top + 0.03, Dp / 2 - 12 - ph / 2); g.add(pad);
+  const pad = new T.Mesh(new T.ShapeGeometry(rrShape(pw, ph, 7, 2, 12)), M.pad); pad.rotation.x = -Math.PI / 2; pad.position.set(0, top + 0.03, Dp / 2 - S.padGap - ph / 2); g.add(pad);
+  const gapS = rrShape(pw + 0.5, ph + 0.5, 7.25, 2, 12); gapS.holes.push(rrShape(pw - 0.02, ph - 0.02, 7, 2, 12)); const gapM = mk(new T.ShapeGeometry(gapS), M.padLine, false); gapM.rotation.x = -Math.PI / 2; gapM.position.set(0, top + 0.02, pad.position.z); g.add(gapM);
   const fx = W / 2 - 26, fz = Dp / 2 - 20, fh = Tk > 9 ? 1 : 0.6;
   [[-fx, -fz], [fx, -fz], [-fx, fz], [fx, fz]].forEach(([x, z]) => { const f = mk(new T.CylinderGeometry(5, 5, fh, 28), M.black, false); f.position.set(x, -top - fh / 2, z); g.add(f); });
   const hr = Math.min(3.2, Tk * 0.32);
@@ -1685,51 +1751,102 @@ function duoButtons(M, g, xo, H, z) {
   DUO.buttons.forEach(([d, len]) => { const b = mk(slab(len, 1.4, 2.2, 0.7, 0.45), M.frame); b.position.set(xo - d, H / 2 + 0.25, z); g.add(b); });
 }
 // a flat panel split at x = 0 whose right half can turn about the hinge
+const FLEX = 4.2;   // half the width of the strip that curves round the hinge, mm
 function foldGeo(w, h, r, n) {
-  const pos = [], idx = [], side = [];
-  [[-1, [0, 0, r, r]], [1, [r, r, 0, 0]]].forEach(([sx, rad]) => {
-    const g = new T.ShapeGeometry(rrShape(w / 2, h, rad, n, 28)); g.translate(sx * w / 4, 0, 0);
-    const p = g.attributes.position, base = pos.length / 3;
-    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), 0); side.push(sx); }
-    g.index.array.forEach((v) => idx.push(v + base)); g.dispose();
-  });
+  const pos = [], idx = [], add = (g) => { const p = g.attributes.position, base = pos.length / 3; for (let i = 0; i < p.count; i++) pos.push(p.getX(i), p.getY(i), 0); g.index.array.forEach((v) => idx.push(v + base)); g.dispose(); };
+  [[-1, [0, 0, r, r]], [1, [r, r, 0, 0]]].forEach(([sx, rad]) => { const g = new T.ShapeGeometry(rrShape(w / 2 - FLEX, h, rad, n, 28)); g.translate(sx * (w / 4 + FLEX / 2), 0, 0); add(g); });
+  add(new T.PlaneGeometry(FLEX * 2, h, 24, 1));
   const geo = new T.BufferGeometry(), nv = pos.length / 3;
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new T.Float32BufferAttribute(Array.from({ length: nv * 3 }, (_, i) => (i % 3 === 2 ? 1 : 0)), 3));
   geo.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(nv * 2), 2));
-  geo.setIndex(idx); geo.userData = { w, h, side, orig: Float32Array.from(pos) };
+  geo.setIndex(idx); geo.userData = { w, h, orig: Float32Array.from(pos) };
   setUV(geo, false);
   return geo;
 }
-// turn the right half by th about a vertical axis za in front of the panel
-function bendGeo(geo, za, c, s) {
-  const p = geo.attributes.position, nm = geo.attributes.normal, { orig, side } = geo.userData;
+// turn the left half by th about a vertical axis za in front of the panel; the strip in the middle follows a smooth curve
+function bendGeo(geo, za, th) {
+  const p = geo.attributes.position, nm = geo.attributes.normal, { orig } = geo.userData, turn = (x, q) => { const c = Math.cos(q), s = Math.sin(q); return [x * c - za * s, za - x * s - za * c]; };
+  const P0 = turn(-FLEX, th), P1 = turn(0, th / 2), P2 = [FLEX, 0], S = Math.sin(th), C = Math.cos(th);
   for (let i = 0; i < p.count; i++) {
     const x = orig[i * 3], y = orig[i * 3 + 1];
-    if (side[i] > 0) { p.setXYZ(i, x * c + za * s, y, x * s + za * (1 - c)); nm.setXYZ(i, -s, 0, c); }
-    else { p.setXYZ(i, x, y, 0); nm.setXYZ(i, 0, 0, 1); }
+    if (x >= FLEX) { p.setXYZ(i, x, y, 0); nm.setXYZ(i, 0, 0, 1); } else if (x <= -FLEX) { const q = turn(x, th); p.setXYZ(i, q[0], y, q[1]); nm.setXYZ(i, S, 0, C); }
+    else {
+      const t = (x + FLEX) / (2 * FLEX), u = 1 - t, k = [0, 1].map((j) => u * u * P0[j] + 2 * u * t * P1[j] + t * t * P2[j]), d = [0, 1].map((j) => u * (P1[j] - P0[j]) + t * (P2[j] - P1[j])), l = Math.hypot(d[0], d[1]) || 1;
+      p.setXYZ(i, k[0], y, k[1]); nm.setXYZ(i, -d[1] / l, 0, d[0] / l);
+    }
   }
   p.needsUpdate = true; nm.needsUpdate = true; geo.computeBoundingBox(); geo.computeBoundingSphere();
 }
+/* The fold, as iOS draws it. While the hinge moves, the picture stays where it is in space and the glass swings across
+   it: sharp at the hinge, blurred and dark towards the moving edge, and the outer screen hands over to the inner one.
+   When the hinge stops, the picture settles onto the glass. Behaviour from Apple's demo, hands-on photos and Empirical
+   Health's measured reconstruction; the amounts are matched by eye. All lengths are mm in the phone's own space, with
+   the hinge at x = 0. */
+const FOLD = {
+  fx: { value: 0 }, inner: { value: 0 }, cover: { value: 0 }, still: { value: 0 }, bright: { value: new T.Vector4(1, 1, 1, 1) },   // see foldLook
+  cx: { value: 0 }, coverX: { value: 0 }, mixA: { value: 0 }, restA: { value: 0 }, sizeA: { value: new T.Vector2(1, 1) }, sizeB: { value: new T.Vector2(1, 1) }, mapA: { value: null }, xfB: { value: new T.Vector4(1, 1, 0, 0) }, inv: { value: new T.Matrix4() }
+};
+function addFold(m, cover) {
+  const prev = m.onBeforeCompile;
+  m.customProgramCacheKey = () => 'diora-fold-' + (cover ? 'cover' : 'inner');
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r); Object.entries(FOLD).forEach(([k, v]) => { sh.uniforms['f_' + k] = v; }); sh.uniforms.f_turn = TURN;
+    sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vFP; uniform mat4 f_inv;'), '#include <begin_vertex>', '#include <begin_vertex>\nvFP = (f_inv * modelMatrix * vec4(position, 1.0)).xyz;');
+    let f = need(sh.fragmentShader, '#include <map_pars_fragment>', `#include <map_pars_fragment>
+      varying vec3 vFP; uniform float f_fx, f_inner, f_cover, f_still, f_cx, f_coverX, f_mixA, f_restA, f_turn; uniform vec4 f_bright, f_xfB; uniform vec2 f_sizeA, f_sizeB; uniform sampler2D f_mapA;
+      const float COVER = ${cover ? '1.0' : '0.0'};
+      vec3 fDecode(vec3 c) {
+        #ifdef DECODE_VIDEO_TEXTURE
+          return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
+        #else
+          return c;
+        #endif
+      }
+      float fHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      // the picture at Q (mm from its middle), blurred over rad mm; outside it there is only black, which bleeds in softly
+      vec3 fTap(sampler2D t, vec2 Q, vec2 size, vec4 xf, float soft, float lod, bool vid) {
+        vec2 uv = Q / size + 0.5, e = soft / size, k = smoothstep(-e, e, uv) * (1.0 - smoothstep(1.0 - e, 1.0 + e, uv)); vec3 c = texture2DLodEXT(t, clamp(uv, 0.0, 1.0) * xf.xy + xf.zw, lod).rgb; return (vid ? fDecode(c) : c) * k.x * k.y;
+      }
+      vec3 fPic(sampler2D t, vec2 Q, vec2 size, vec4 xf, float rad, bool vid) {
+        vec2 px = vec2(textureSize(t, 0)) * xf.xy / size; float per = max(length(dFdx(Q) * px), length(dFdy(Q) * px)), lod = log2(max(1.0, max(per, rad * px.x * 0.34)));
+        if (rad < 0.05) return fTap(t, Q, size, xf, 0.02, log2(max(1.0, per)), vid);
+        float a0 = (fHash(gl_FragCoord.xy) + f_turn) * 6.2831853, ws = 0.0; vec3 s = vec3(0.0);
+        for (int i = 0; i < 30; i++) { float r2 = (float(i) + 0.5) / 30.0, w = exp(-2.2 * r2), a = a0 + float(i) * 2.39996323; s += fTap(t, Q + vec2(cos(a), sin(a)) * sqrt(r2) * rad, size, xf, 0.3 + rad * 0.5, lod, vid) * w; ws += w; }
+        return s / ws;
+      }
+      vec4 fScreen() {
+        // where this bit of glass is on its own screen, and how far it is from the hinge
+        vec2 own = (vSU - 0.5) * (COVER > 0.5 ? f_sizeA : f_sizeB); bool moving = COVER > 0.5 || own.x < 0.0; float d = COVER > 0.5 ? vSU.x : clamp(abs(own.x) / (0.5 * f_sizeB.x), 0.0, 1.0);
+        // the straight line from a viewer in front, through the glass, to the picture's plane
+        vec3 eye = vec3(f_coverX * 0.5, 0.0, 430.0); vec2 seen = eye.xy + (vFP.xy - eye.xy) * (eye.z / (eye.z - vFP.z)); float p = COVER > 0.5 ? f_cover : f_inner;
+        float rad = f_fx * (moving ? 11.0 * p * pow(d, 1.5) + 1.2 * p * p : f_still), dim = moving ? clamp(p * smoothstep(0.0, mix(1.25, 0.3, p * p), d) * mix(0.75, 1.12, p), 0.0, 1.0) : 0.0;
+        vec2 QB = mix(own, seen - vec2(f_cx, 0.0), f_fx), QA = mix(own, seen - vec2(f_coverX, 0.0), f_fx); float a = mix(COVER > 0.5 ? f_restA : 0.0, f_mixA, f_fx);
+        vec3 c = vec3(0.0); if (a < 0.999) c += (1.0 - a) * fPic(map, QB, f_sizeB, f_xfB, rad, true); if (a > 0.001) c += a * fPic(f_mapA, QA, f_sizeA, vec4(1.0, 1.0, 0.0, 0.0), rad, false);
+        if (COVER < 0.5) c *= 1.0 - 0.045 * (1.0 - smoothstep(2.25, 2.5, distance(own, vec2(36.0, 0.5 * f_sizeB.y - 8.0))));
+        float b = COVER > 0.5 ? mix(f_bright.z, f_bright.w, f_fx) : mix(f_bright.x, f_bright.y, f_fx); return vec4(c * b * (1.0 - dim * f_fx), 1.0);
+      }`);
+    f = need(f, 'vec4 pxBase = texture2D(map, vUv);', 'vec4 pxBase = fScreen();'); f = need(f, 'pk = uPixOn *', 'pk = COVER > 0.5 ? 0.0 : uPixOn * (1.0 - f_fx) *'); sh.fragmentShader = f;
+  };
+}
 function buildDuo(M) {
-  // the hinge axis lies in the plane of the inner display, so the display creases without a gap
+  // the hinge axis lies in the plane of the inner display, so the display bends without a gap
   const S = DUO, { W, H, D, R, N } = S, hw = W / 2, zA = D / 2 + 0.03;
   const g = new T.Group(), body = new T.Group(); g.add(body);
-  // the left half carries the outer display on its back; the right half carries the cameras and turns on the hinge
-  const left = new T.Group(); body.add(left);
+  // the right half carries the cameras and keeps still; the left half carries the outer display on its back and swings
+  const right = new T.Group(); body.add(right);
   const pivot = new T.Group(); pivot.position.z = zA; body.add(pivot);
-  const right = new T.Group(); right.position.z = -zA; pivot.add(right);
+  const left = new T.Group(); left.position.z = -zA; pivot.add(left);
   const bodyL = mk(slab(hw, H, D, [0.05, 0.05, R, R], 1.0, N, 24), M.frame); bodyL.position.x = -hw / 2; left.add(bodyL);
   const bodyR = mk(slab(hw, H, D, [R, R, 0.05, 0.05], 1.0, N, 24), M.frame); bodyR.position.x = hw / 2; right.add(bodyR);
   const gw = hw - 0.45;
-  const gl = flat(rrShape(gw, H - 0.9, [0, 0, R - 0.45, R - 0.45], N, 24), M.glass, D / 2 + 0.01); gl.position.x = -gw / 2; left.add(gl);
-  const gr = flat(rrShape(gw, H - 0.9, [R - 0.45, R - 0.45, 0, 0], N, 24), M.glass, D / 2 + 0.01); gr.position.x = gw / 2; right.add(gr);
   // backs: seen from behind, x is mirrored, so the rounded corners are given on the opposite side
   const bl = flat(rrShape(gw, H - 0.9, [R - 0.45, R - 0.45, 0, 0], N, 24), M.glass, -D / 2 - 0.01, true); bl.position.x = -gw / 2; left.add(bl);
   const br = flat(rrShape(gw, H - 0.9, [0, 0, R - 0.45, R - 0.45], N, 24), M.back, -D / 2 - 0.01, true); br.position.x = gw / 2; right.add(br);
-  // outer display (switched off) with its front camera at the top, by the outer edge
+  // the outer display, with its front camera at the top, by the outer edge
   const [ow, oh] = DUO_OUTER, ox = -hw + S.inset + ow / 2;
-  const od = flat(rrShape(ow, oh, R - S.inset, N, 24), M.island, -D / 2 - 0.02, true); od.position.x = ox; left.add(od);
+  const od = new T.Mesh(screenGeo(ow, oh, R - S.inset, N), M.cover); od.rotation.y = Math.PI; od.position.set(ox, 0, -D / 2 - 0.02); left.add(od);
+  const og = flat(rrShape(gw, H - 0.9, [R - 0.45, R - 0.45, 0, 0], N, 24), M.glare, -D / 2 - 0.028, true); og.position.x = -gw / 2; left.add(og);
   const hx = -hw + S.inset + 5.2, hy = oh / 2 - 5.2;
   left.add(dotAt(M, M.camRing, hx, hy, -D / 2 - 0.03, 1.8)); left.add(dotAt(M, M.camGlass, hx, hy, -D / 2 - 0.04, 1.2)); left.add(dotAt(M, M.camIris, hx, hy, -D / 2 - 0.05, 0.5));
   duoBack(M, right, hw, H / 2, -D / 2);
@@ -1737,27 +1854,53 @@ function buildDuo(M) {
   right.add(onFace(rrShape(8.6, 2.6, 1.3), M.hole, '-y', hw / 2, -H / 2, 0));
   for (let i = 0; i < 4; i++) left.add(onFace(new T.Shape().absarc(0, 0, 0.5, 0, Math.PI * 2), M.hole, '+y', -10 - i * 1.9, H / 2, 0));
   for (let i = 0; i < 6; i++) left.add(onFace(new T.Shape().absarc(0, 0, 0.55, 0, Math.PI * 2), M.hole, '-y', -hw / 2 - 5 + i * 2, -H / 2, 0));
-  // hinge cover: an elliptical bar that turns half as far as the right half, so it bridges the outside of the fold
+  // hinge cover: an elliptical bar that turns half as far as the swinging half, so it bridges the outside of the fold
   const spine = mk(new T.CylinderGeometry(1, 1, H - 2.2, 48), M.frame); body.add(spine);
-  // one inner display across both halves; its right half bends with the fold
-  const [sw, sh] = DUO_INNER;
-  const scrGeo = foldGeo(sw, sh, R - S.inset, N), scr = new T.Mesh(scrGeo, M.screen); scr.position.z = D / 2 + 0.03; body.add(scr);
-  const glGeo = foldGeo(W - 0.9, H - 0.9, R - 0.45, N), glare = new T.Mesh(glGeo, M.glare); glare.position.z = D / 2 + 0.09; body.add(glare);
+  // one inner display across both halves, under one sheet of cover glass with a black border
+  const [sw, sh] = DUO_INNER, border = new T.Mesh(foldGeo(W - 0.9, H - 0.9, R - 0.45, N), M.glass); border.position.z = D / 2 + 0.01; body.add(border);
+  const scr = new T.Mesh(foldGeo(sw, sh, R - S.inset, N), M.screen); scr.position.z = zA; body.add(scr);
+  const glare = new T.Mesh(foldGeo(W - 0.9, H - 0.9, R - 0.45, N), M.glare); glare.position.z = D / 2 + 0.09; body.add(glare);
+  [scr, od].forEach((m) => { m.onBeforeRender = () => { FOLD.inv.value.copy(body.matrixWorld).invert(); }; });
   let last = null;
   const fold = (open) => {
     const a = clamp(+open || 0, 0, 180); if (a === last) return; last = a;
     const th = (180 - a) * deg, c = Math.cos(th), s = Math.sin(th), k = (1 - c) / 2;
-    pivot.rotation.y = -th;
-    bendGeo(scrGeo, zA - scr.position.z, c, s); bendGeo(glGeo, zA - glare.position.z, c, s);
-    spine.position.set(zA * s, 0, zA * (1 - Math.cos(th / 2))); spine.rotation.y = -th / 2;
+    pivot.rotation.y = th; [border, scr, glare].forEach((m) => bendGeo(m.geometry, zA - m.position.z, th));
+    spine.position.set(-zA * s, 0, zA * (1 - Math.cos(th / 2))); spine.rotation.y = th / 2;
     spine.scale.set(D / 2 - 0.05 + (D / 2 + 0.5) * k, 1, D / 2 - 0.05 - 0.55 * k);
     // keep the device centred on the stand while it folds
-    body.position.set(hw / 4 * (1 - c), 0, -hw / 4 * s);
+    body.position.set(-hw / 4 * (1 - c), 0, -hw / 4 * s);
   };
   fold(180);
   const hinge = { path: 'device.fold', min: 0, max: 180, half: 16, dir: new T.Vector3(0, 1, 0),
-    at: (a, out) => { const th = (180 - a) * deg, c = Math.cos(th), s = Math.sin(th), x = hw + 8; return out.set(hw / 4 * (1 - c) + x * c + zA * s, 0, -hw / 4 * s + zA + x * s - zA * c); } };
-  return { model: g, screen: scr, sw, sh, glare, fold, hinge, hulls: [bodyL, bodyR] };
+    at: (a, out) => { const th = (180 - a) * deg, c = Math.cos(th), s = Math.sin(th), x = hw + 8; return out.set(-(hw / 4 * (1 - c) + x * c + zA * s), 0, -hw / 4 * s + zA + x * s - zA * c); } };
+  return { model: g, screen: scr, sw, sh, glare, fold, hinge, hulls: [bodyL, bodyR], coverX: -ox };
+}
+/* How much the hinge is moving, 0 to 1. On the timeline it follows from the animation itself, so a paused frame looks
+   like a frame of the film; by hand it follows the drag. Half a second after the hinge stops, the picture has settled. */
+const HINGE = { from: -1e9, at: -1e9, tl: 0, last: -1 };
+const nudgeHinge = () => { const now = performance.now(); if (byHand(now) < 0.05) HINGE.from = now; HINGE.at = now; };
+const byHand = (now) => Math.min(soft01((now - HINGE.from) / 140), 1 - soft01((now - HINGE.at - 180) / 480));
+const soft01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function foldAt(t) {
+  const p = 'device.fold', tr = state.tl.tracks[p]; if (tr && tr.length) return evalTrack(tr, t, EASE[state.tl.ease] || EASE.inout);
+  const s = shotAt(t); if (!s) return state.device.fold; const a = shotStart(s)[p], b = s.b[p]; if (a == null || b == null) return state.device.fold;
+  return lerp(a, b, (EASE[s.ease || state.tl.ease] || EASE.inout)(clamp((t - s.t0) / Math.max(s.dur, 1e-3), 0, 1)));
+}
+function hingeAt(t) {
+  let m = 0; for (let k = 0; k <= 10 && m < 1; k++) { const u = t - k * 0.05; m = Math.max(m, soft01((Math.abs(foldAt(u + 0.02) - foldAt(u - 0.02)) / 0.04 - 1) / 11) * (1 - soft01(k / 10))); } return m;
+}
+function hingeMoving() {
+  const mode = state.device.foldBlur || 'auto'; if (mode !== 'auto') return mode === 'on' ? 1 : 0;
+  return Math.max(exporting ? 0 : byHand(performance.now()), state.shots.length || (state.tl.tracks['device.fold'] || []).length ? HINGE.tl : 0);
+}
+function foldLook() {
+  if (!inst || !inst.fold) return; const a = clamp(state.device.fold, 0, 180), m = hingeMoving(), turn = (t) => Math.sin(clamp(t / 90, 0, 1) * Math.PI / 2), B = FOLD.bright.value;
+  FOLD.fx.value = HINGE.last = m; FOLD.inner.value = turn(180 - a); FOLD.cover.value = turn(a);
+  // the half that keeps still is softly out of focus while the picture arrives, and lights up as the phone opens
+  FOLD.still.value = 2 * soft01(a / 25) * (1 - soft01((a - 90) / 80)) + 4.5 * Math.exp(-(((a - 73) / 15) ** 2));
+  B.set(soft01((a - 15) / 30), 0.12 + 0.88 * soft01((a - 8) / 100), 1 - soft01((a - 60) / 30), 1 - soft01((a - 75) / 40));
+  FOLD.coverX.value = inst.coverX; FOLD.cx.value = inst.coverX * (1 - soft01((a - 12) / 150));
 }
 function buildDuoClosed(M) {
   // two 5.2 mm halves 0.9 mm apart; the hinge spine runs down the left edge, the cameras face backwards
@@ -2248,7 +2391,7 @@ function drawWatch(x, w, h) {
 }
 
 // status bars drawn in each platform's own layout (units are points at the platform's design width)
-const STATUS_W = { ios: 390, android: 412, ipad: 820 };
+const STATUS_W = { ios: 390, duo: 390, android: 412, ipad: 820 };
 function drawStatus(x, W, style, col) {
   x.save(); x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round'; x.textBaseline = 'alphabetic';
   if (style === 'android') {
@@ -2266,7 +2409,7 @@ function drawStatus(x, W, style, col) {
   } else {
     // iOS: the time sits centred in the left "ear" beside the Dynamic Island
     x.font = FONT(600, 17); x.textAlign = 'center'; x.fillText('9:41', 66, 37);
-    const r = W - 30;
+    const r = W - (style === 'duo' ? 50 : 30);   // clear of the Duo's corner camera
     x.globalAlpha = 0.4; rr(x, r - 26, 26, 25, 12, 3.8); x.lineWidth = 1.1; x.stroke(); x.globalAlpha = 1; rr(x, r - 24, 28, 21, 8, 2.2); x.fill(); x.fillRect(r + 0.5, 30, 1.6, 4);
     for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(r - 44, 38, 3.2 + i * 3.6, -Math.PI * 0.75, -Math.PI * 0.25); x.lineWidth = 2.3; x.stroke(); }
     [4.5, 6.5, 8.5, 11].forEach((hh, i) => { rr(x, r - 76 + i * 4.6, 37.5 - hh, 3, hh, 1); x.fill(); });
@@ -2761,11 +2904,11 @@ varying vec3 vGP; varying vec3 vGN; uniform float uGrain; uniform sampler2D uGra
 vec2 grS(vec2 uv) { vec2 a = texture2D(uGrainMap, uv).xy * 2.0 - 1.0, b = texture2D(uGrainMap, mat2(0.8, 0.6, -0.6, 0.8) * uv * 0.637 + 0.31).xy * 2.0 - 1.0; return a * 0.75 + (b * mat2(0.8, 0.6, -0.6, 0.8)) * 0.75; }
 `;
 function addGrain(m, kind) {
-  const glass = kind === 'glass', TILE = glass ? '0.46' : '0.40', AMP = glass ? '0.016' : '0.022';
+  const glass = kind === 'glass', TILE = glass ? '0.46' : kind === 'key' ? '0.62' : '0.40', AMP = glass ? '0.016' : kind === 'key' ? '0.034' : '0.022';
   m.customProgramCacheKey = () => 'grain-' + kind;
   m.onBeforeCompile = (sh) => {
     if (!GRAIN.map.value) GRAIN.map.value = makeGrainMap();
-    sh.uniforms.uGrain = GRAIN[kind]; sh.uniforms.uGrainMap = GRAIN.map;
+    sh.uniforms.uGrain = GRAIN[kind] || GRAIN.glass; sh.uniforms.uGrainMap = GRAIN.map;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP; varying vec3 vGN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGP = position; vGN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_GLSL).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uGrain > 0.001) {
@@ -2862,6 +3005,16 @@ function cleanEdges(m) {
   };
 }
 const DIR_INFO = 'getDirectionalLightInfo( directionalLight, geometry, directLight );';
+// little light reaches the bottom of the gaps between keys: parts darken from height hi down to lo (mm below the deck)
+function addDepthShade(m, lo, hi, least) {
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.customProgramCacheKey = () => 'ds' + [lo, hi, least] + key.call(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying float vDeep;'), '#include <begin_vertex>', '#include <begin_vertex>\nvDeep = position.z;');
+    sh.fragmentShader = need(need(sh.fragmentShader, '#include <common>', '#include <common>\nvarying float vDeep;'), '#include <output_fragment>', `outgoingLight *= mix(${least.toFixed(3)}, 1.0, smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, vDeep));\n#include <output_fragment>`);
+  };
+}
 function addScreenLight(m) {
   if (!isGL2) return;
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
@@ -3061,7 +3214,9 @@ const insts = {}; let inst = null;
 let cardOpts = { aspect: 1.6, radius: 0.06, border: 0.025 };
 function getInst(type) {
   if (insts[type]) return insts[type];
-  const M = makeMats(); ['frame', 'pad', 'backMetal', 'plateau'].forEach((k) => addGrain(M[k], 'metal')); addGrain(M.back, 'glass');
+  const M = makeMats(); ['frame', 'pad', 'backMetal', 'plateau'].forEach((k) => addGrain(M[k], 'metal')); addGrain(M.back, 'glass'); addGrain(M.key, 'key');
+  if (type === 'duo' && isGL2) { addFold(M.screen, false); addFold(M.cover, true); }
+  if (DEVICES[type].lidded) { addDepthShade(M.key, -1.05, -0.3, 0.12); addDepthShade(M.well, KB.plate - 0.4, KB.plate - 0.02, 0.1); }
   if (DEVICES[type].lidded) ['frame', 'pad', 'key', 'well', 'legend'].forEach((k) => addScreenLight(M[k]));
   ['frame', 'backMetal', 'plateau', 'back', 'lensRing', 'ring', 'pad'].forEach((k) => cleanEdges(M[k]));
   const r = DEVICES[type].build(M, cardOpts);
@@ -3071,7 +3226,7 @@ function getInst(type) {
   const box = new T.Box3().setFromObject(r.model), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
   const holder = new T.Group(); holder.scale.setScalar(2.5 / Math.max(size.x, size.y, size.z));
   r.model.position.sub(c); holder.add(r.model);
-  const it = { type, holder, model: r.model, sizeMM: [size.x, size.y, size.z], mats: M, screen: r.screen, sw: r.sw, sh: r.sh, glare: r.glare, lid: r.lid, fold: r.fold || null, dims: r.dims || null, lidRect: r.lidRect || null, baseBox: r.baseBox || null, hinge: r.hinge || null, barMesh: r.barMesh,
+  const it = { type, holder, model: r.model, sizeMM: [size.x, size.y, size.z], mats: M, screen: r.screen, sw: r.sw, sh: r.sh, glare: r.glare, lid: r.lid, fold: r.fold || null, coverX: r.coverX || 0, dims: r.dims || null, lidRect: r.lidRect || null, baseBox: r.baseBox || null, hinge: r.hinge || null, barMesh: r.barMesh,
     hulls: r.hulls || [r.model], orientable: !!DEVICES[type].orientable, uvLand: false, notch: r.notch || null, status: null, statusKey: '' };
   if (HAS_STATUS[type]) {
     const sm = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
@@ -3107,7 +3262,8 @@ function applyFinish() {
   M.frame.roughness = satin ? 0.34 : 0.2; M.frame.clearcoat = satin ? 0.1 : 0.4;
   M.back.roughness = DEVICES[inst.type].matteBack ? 0.5 : 0.42;
   // keyboards: black keys by default; the MacBook Neo tints keys, legends and the well to the finish
-  M.key.color.set(F.key || '#121315'); M.legend.color.set(F.legend || '#c9cdd2'); M.legend.emissive.copy(M.legend.color).multiplyScalar(0.12); M.well.color.set(F.well || '#080809'); if (F.well) M.well.color.multiplyScalar(0.55);
+  M.keyGlow.color.setScalar(F.key ? 0.002 : 0.012); M.touchId.color.set(F.key || '#0b0b0c');
+  M.key.color.set(F.key || '#121315'); M.legend.color.set(F.legend || '#c9cdd2'); if (F.key && new T.Color(F.key).g > M.legend.color.g) M.legend.color.multiplyScalar(0.35); /* dark letters on pale caps hold up in bright light */ M.legend.emissive.copy(M.legend.color).multiplyScalar(F.key ? 0.05 : 0.3); M.legend.alphaMap = LEG.tex; M.legend.needsUpdate = true; M.well.color.set(F.well || '#080809'); if (F.well) M.well.color.multiplyScalar(0.55);
   if (inst.barMesh) {
     const dark = luminance(F.back) < 0.35;
     if (M.bar.map) M.bar.map.dispose();
@@ -3138,7 +3294,7 @@ function placeholderTex(it) {
   if (res) { [w, h] = land ? [res[1], res[0]] : res; w = Math.min(w, 4096); h = Math.round(w * (land ? res[0] / res[1] : res[1] / res[0])); }
   else { const long = 2880; if (ar >= 1) { w = long; h = Math.round(long / ar); } else { h = long; w = Math.round(long * ar); } }
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
-  if (wall) drawWall(x, w, h); else if (it.type === 'watch') drawWatch(x, w, h); else if (ar >= 1) drawDash(x, w, h); else drawApp(x, w, h, DEVICES[it.type].os === 'ipad' ? 620 : 390, DEVICES[it.type].os || 'ios');
+  if (wall) drawWall(x, w, h); else if (it.type === 'watch') drawWatch(x, w, h); else if (ar >= 1) drawDash(x, w, h); else drawApp(x, w, h, DEVICES[it.type].os === 'ipad' ? 620 : 390, it.type === 'duoclosed' ? 'duo' : DEVICES[it.type].os || 'ios');
   const t = makeTex(c); t.userData.placeholder = true; placeholders.set(k, t); return t;
 }
 
@@ -3166,13 +3322,19 @@ function updateScreenTexture() {
     tex.repeat.set(cw * rx, ch * ry); tex.offset.set(cl + cw * (1 - rx) * d.mediaX, cb + ch * (1 - ry) * (1 - d.scroll));
   }
   mat.color.setScalar(d.bright * lidWake());
+  if (inst.fold) {
+    // the outer screen shows the same picture, or, with the sample screens, the phone-sized version of the app
+    const own = !curMedia('screen') && d.sample !== 'wall', cv = inst.mats.cover, art = own ? placeholderTex({ type: 'duoclosed', sw: DUO_OUTER[0], sh: DUO_OUTER[1] }) : tex; if (cv.map !== tex) { cv.map = tex; cv.needsUpdate = true; } cv.color.copy(mat.color);
+    FOLD.mapA.value = art; FOLD.sizeA.value.set(DUO_OUTER[0], DUO_OUTER[1]); FOLD.sizeB.value.set(inst.sw, inst.sh); FOLD.xfB.value.set(tex.repeat.x, tex.repeat.y, tex.offset.x, tex.offset.y);
+    FOLD.restA.value = own ? 1 : 0; FOLD.mixA.value = own ? 1 - soft01((d.fold - 58) / 30) : 0; foldLook();
+  }
   if (inst.notch) inst.notch.visible = !!d.island;
   if (inst.status) {
     const show = !!d.statusBar && !land; inst.status.visible = show;
     if (show) {
       const key = d.statusTone + '|' + inst.type;
       if (inst.statusKey !== key) {
-        inst.statusKey = key; const os = DEVICES[inst.type].os || 'ios', w = os === 'ipad' ? 1640 : 1170, h = Math.round(w * inst.sh / inst.sw);
+        inst.statusKey = key; const os = inst.type === 'duoclosed' ? 'duo' : DEVICES[inst.type].os || 'ios', w = os === 'ipad' ? 1640 : 1170, h = Math.round(w * inst.sh / inst.sw);
         const sm = inst.status.material; if (sm.map) sm.map.dispose();
         sm.map = makeTex(statusCanvas(w, h, d.statusTone === 'light', os)); sm.needsUpdate = true;
       }
@@ -3475,7 +3637,7 @@ function updateUndoUI() { $('#undoBtn').disabled = hist.i <= 0; $('#redoBtn').di
 
 let playT = 0, selTime = null, keyHintShown = false;
 function edit(p, v) {
-  markInteract();
+  markInteract(); if (p === 'device.fold') nudgeHinge();
   setPath(state, p, v);
   if (ANIM.includes(p)) keyEdit(p, v);
   if (p === 'out.aspect' || p === 'out.cw' || p === 'out.ch' || p === 'out.preview') layout();
@@ -3873,6 +4035,7 @@ function buildInspector() {
   slider(s, 'device.posX', 'Move sideways', -2, 2, 0.01); slider(s, 'device.posY', 'Move up', -2, 2, 0.01); slider(s, 'device.scale', 'Scale', 0.2, 3, 0.01, { unit: '×', log: true });
   s = sec(P, null); cap(s, 'Details'); ctrls.push({ el: s, when: () => !isPhoto() && type() !== 'browser', sync() {} });
   slider(s, 'device.glare', 'Glass reflection', 0, 1.5, 0.01);
+  seg(s, 'device.foldBlur', 'Fold blur', [['auto', 'Moving'], ['on', 'Always'], ['off', 'Off']], { when: () => !!DEVICES[type()].fold });
   slider(s, 'device.grain', 'Metal texture', 0, 1.5, 0.01, { when: () => type() !== 'card' });
   toggleCtl(s, 'device.island', 'Camera cutout', { when: () => !!HAS_NOTCH[type()] });
   toggleCtl(s, 'device.statusBar', 'Status bar', { when: () => !!HAS_STATUS[type()] && state.device.orient !== 'landscape' });
@@ -4135,7 +4298,7 @@ function outInfo() {
 let dragMode = 'camera', focusPick = false;
 function setFocusPick(on) { focusPick = on; $('#focusPick').setAttribute('aria-pressed', String(on)); frame.classList.toggle('picking', on); if (on) toast('Click the device to focus there.'); }
 function resetCamera() { const P = DEVICES[state.device.type].pose; Object.assign(state.camera, clone(DEFAULTS.camera), { pitch: P.pitch, yaw: P.yaw }); applyState(); syncControls(); commit(); }
-function liveSet(p, v) { setPath(state, p, v); if (ANIM.includes(p)) keyEdit(p, v); }
+function liveSet(p, v) { if (p === 'device.fold') nudgeHinge(); setPath(state, p, v); if (ANIM.includes(p)) keyEdit(p, v); }
 const pointers = new Map(); let drag = null, pinch = null;
 function ndcAt(x, y) { const r = canvas.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2]; }
 // zoom so that whatever is under (nx, ny) stays there; near the whole view it eases back to a centred frame
@@ -4367,6 +4530,7 @@ function startGrip(e) { const [x, y] = stagePoint(e), m = lg.g.m; setPlaying(fal
 function dragGrip(e) {
   if (lg.tip) { lg.tip = false; store.set('diora.gripUsed', '1'); }
   const w = lg.drag.wind, p = inst.hinge.path;
+  if (p === 'device.fold') nudgeHinge();
   if (!w) { const a = gripAngle(e); if (lg.drag.rest) { setPath(state, p, a); lg.drag.rest.forEach((o) => { o[p] = a; }); } else liveSet(p, a); applyState(); syncControls(); return; }
   // the camera moves with the shot, so look twice
   for (let i = 0; i < 2; i++) { playT = w(gripAngle(e)); applyTimeline(playT); scene.updateMatrixWorld(); camera.updateMatrixWorld(); }
@@ -4480,7 +4644,7 @@ function evalTrack(tr, t, ease) {
   return L.v;
 }
 function applyTimeline(t) {
-  const hadShots = applyShots(t);
+  const hadShots = applyShots(t); HINGE.tl = inst && inst.fold ? hingeAt(t) : 0;
   const tracks = state.tl.tracks, ps = Object.keys(tracks); if (!ps.length) { if (hadShots) applyState(); return; }
   const ease = EASE[state.tl.ease] || EASE.inout;
   ps.forEach((p) => { if (tracks[p].length) setPath(state, p, evalTrack(tracks[p], t, ease)); });
@@ -4688,6 +4852,8 @@ function aimAt(p, z) {
 // each preset is a list of shots: [seconds, start overrides, end overrides, options]
 const MOTIONS = {
   open: { label: 'Open with light', glyph: 'M4 18h16M7 18l9-12M10 9l-2-3M6 13l-3-1', when: (t) => hinged(t), make: (P, t) => {
+    // a phone opens towards the camera, which backs away to make room for the second half
+    if (DEVICES[t].fold) return [[0.5, { 'device.fold': 0, 'camera.zoom': P['camera.zoom'] * 1.14, 'camera.yaw': P['camera.yaw'] - 6 }, { 'device.fold': 0, 'camera.zoom': P['camera.zoom'] * 1.13, 'camera.yaw': P['camera.yaw'] - 5.4 }, { ease: 'linear' }], [2.6, {}, {}, { link: true, ease: 'smooth' }], [1.6, {}, { 'camera.yaw': P['camera.yaw'] + 4 }, { link: true, ease: 'out' }]];
     // while it is shut the laptop is low and flat, so the camera starts a little lower and closer, aimed at the base
     const near = { 'camera.zoom': P['camera.zoom'] * 1.16, 'camera.pitch': Math.max(P['camera.pitch'] - 5, 3), 'camera.yaw': P['camera.yaw'] - 9, 'camera.panY': P['camera.panY'] + 0.34 };
     return [[3.6, Object.assign({}, shut(t), near), {}, { ease: 'smooth' }], [1.9, {}, { 'camera.yaw': P['camera.yaw'] + 5, 'camera.zoom': P['camera.zoom'] * 1.03 }, { link: true, ease: 'out' }]]; } },
@@ -4866,7 +5032,7 @@ async function makeVideoMedia(src, name) {
   const v = document.createElement('video'); v.src = src; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
   await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); });
   try { await v.play(); } catch (e) { /* autoplay may need a gesture */ }
-  const t = new T.VideoTexture(v); t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; t.minFilter = T.LinearFilter; t.generateMipmaps = false;
+  const t = new T.VideoTexture(v); t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true;
   const id = 'm' + (++mediaSeq), m = { id, kind: 'video', name, w: v.videoWidth, h: v.videoHeight, src, el: v, tex: t };
   mediaStore.set(id, m); return m;
 }
@@ -5169,6 +5335,7 @@ function newProject() {
 
 const TEMPLATES = {
   opening: { label: 'Opening with light', motion: 'open', s: { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -24, lid: 110, sample: 'wall' }, camera: { pitch: 19, zoom: 1.02 }, light: { preset: 'dramatic', keyAz: -52, keyEl: 44, keyInt: 0.95, keyColor: '#dfe7ff', env: 0.7, shadow: 0.6, soft: 18, screen: 4 }, surface: { type: 'stone' }, bg: { mode: 'solid', c1: '#0e0f11' } } },
+  duoOpen: { label: 'iPhone Duo opening', motion: 'open', s: { device: { type: 'duo', finish: 'starWhite', rotY: -10, fold: 180, glare: 0.35 }, camera: { pitch: 7, zoom: 1.04, fov: 26 }, surface: { type: 'marble' }, light: { preset: 'soft', keyAz: 34, keyEl: 46, keyInt: 1.15, shadow: 0.42, soft: 14 }, bg: { mode: 'preset', preset: 'haze' } } },
   marble: { label: 'Phone on marble', motion: 'orbit', s: { device: { type: 'phone', finish: 'silverPro', rotX: -89, rotY: 0, rotZ: 26 }, camera: { pitch: 29, zoom: 1.35, fov: 26, panY: 0.02 }, light: { preset: 'soft', keyAz: 40, keyEl: 46, keyInt: 1.25, keyColor: '#fff4ea', shadow: 0.5, soft: 14 }, surface: { type: 'marble' }, bg: { mode: 'preset', preset: 'dawn' }, lens: { mode: 'depth', auto: true, blur: 9, range: 0.42, falloff: 2.2 } } },
   pixels: { label: 'Pixels to product', motion: 'pixels', s: { device: { type: 'iphone18pro', finish: 'glacier', rotY: -22 }, camera: { pitch: 7, zoom: 0.95 }, light: { preset: 'studio', shadow: 0.45 }, surface: { type: 'gloss' }, bg: { mode: 'preset', preset: 'lilac' } } },
   silverDesk: { label: 'Silver laptop on marble', motion: 'open', s: { device: { type: 'laptop', finish: 'silverMac', rotY: -26, lid: 112 }, camera: { pitch: 17, zoom: 1.02 }, light: { preset: 'studio', keyAz: 40, keyEl: 44, keyInt: 1.7, keyColor: '#fff1e2', shadow: 0.5, soft: 16, screen: 1.2 }, surface: { type: 'marble' }, bg: { mode: 'preset', preset: 'dawn' } } },
@@ -5293,7 +5460,7 @@ function buildMenus() {
     foots[k] = el('div', 'pfoot'); mm.appendChild(foots[k]);
   });
   Object.entries(MOTIONS).forEach(([k, m]) => {
-    const total = m.make(Object.fromEntries(ANIM.map((p) => [p, 0]))).reduce((a, x) => a + x[0], 0);
+    const total = m.make(Object.fromEntries(ANIM.map((p) => [p, 0])), state.device.type).reduce((a, x) => a + x[0], 0);
     card('move', k, m.label, m.glyph, total, () => applyMotion(k));
   });
   Object.entries(ENTERS).forEach(([k, m]) => card('in', k, m.label, m.glyph, m.dur, () => applyWrap('in', k)));
@@ -5443,6 +5610,7 @@ function tick(now) {
     if (now - lastSync > 150) { syncControls(); lastSync = now; }
   }
   const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
+  if (inst.fold && Math.abs(hingeMoving() - HINGE.last) > 0.002) { foldLook(); dirty = true; }
   if (preview || playing) markInteract();
   if (dirty) { watchPace(gap); dirty = false; drew = true; renderFrame(); drawGizmo(); drawGrip(); SM.n = 0; SM.at = now; }
   else { drew = false; if (now - SM.at > 160 && SM.n < (tooSlow() ? Math.min(SM.max, 6) : SM.max)) { addDrawing(SM.n, SM.max); if (++SM.n > 1) showDrawings(SM.n, SM.max); } }

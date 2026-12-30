@@ -264,6 +264,7 @@ details.menu.up[data-anim] .menu-pop { transform: scale(0.97) translateY(4px); }
 .lbl { -webkit-user-select: none; user-select: none; }
 .row.inline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .row.inline.pill { min-height: 36px; padding: 0 6px 0 12px; border-radius: var(--r-field); background: var(--field); }
+.row.inline.pill .textin { flex: 1; min-width: 0; background: transparent; border: 0; text-align: right; padding: 7px 4px; }
 .row.inline.pill select { background: transparent; border: 0; text-align: right; padding: 7px 4px; max-width: 172px; }
 .row.inline.two { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 8px; }
 .num { width: 100%; text-align: left; background: var(--field); border: 0; border-radius: var(--r-field); padding: 0 12px; height: 36px; font: 500 var(--fs-ui) var(--mono); -moz-appearance: textfield; }
@@ -299,6 +300,9 @@ input[type=color]::-webkit-color-swatch { border: 0; border-radius: 8px; box-sha
 .devitem[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .fins { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fin { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ghost.wide { width: 100%; }
+.fins.two { margin: 10px 0 8px; } .fins.two .ghost { width: 100%; }
+.fin.any { background: conic-gradient(from 210deg, #ff5a5a, #ffb02e, #6fd16a, #2fb8c9, #5a6bff, #c65aff, #ff5a5a); }
 .fin[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 2.5px var(--panel), 0 0 0 4.5px var(--accent); }
 .finname { margin-left: auto; color: var(--faint); font-size: var(--fs-caption); }
 
@@ -353,6 +357,8 @@ details.menu[data-anim] .galpop { transform: scale(0.97) translateX(6px); }
 .menu-pop .galitem { padding: 0; }
 .galitem { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 10; }
 .galitem canvas, .galitem img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.galitem.named em { position: absolute; left: 8px; bottom: 7px; font-style: normal; font-size: var(--fs-caption); font-weight: 600; color: #fff; background: rgba(12, 14, 20, 0.5); padding: 3px 7px; border-radius: 7px; }
+.galitem.named > span { display: block; width: 100%; height: 100%; }
 .galitem::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--img-edge); }
 .galitem[aria-current="true"]::after { box-shadow: inset 0 0 0 2.5px var(--accent); }
 .galitem.upload { display: grid; place-items: center; align-content: center; gap: 6px; background: var(--field); color: var(--muted); font-size: var(--fs-caption); }
@@ -593,7 +599,7 @@ kbd { display: inline-block; min-width: 24px; padding: 3px 7px; border-radius: 6
 <noscript><h2>Diora: free 3D device mockups in your browser</h2>
 <p>Diora puts your screens on real 3D devices, as a still or a moving shot. It’s free, runs in your browser, and needs no sign-up. It does need JavaScript, so please turn it on to use the tool.</p>
 <h2>How it works</h2>
-<ol><li>Pick a device such as a phone, tablet, laptop, watch or browser window, then drop in a screenshot or a video.</li><li>Set the shot: turn the device, frame the camera, pick the light and a background, or start from one of 18 templates. Camera moves and a keyframe timeline animate it.</li><li>Export a PNG, JPG or WebP up to 5K, with a transparent background if you want one, or an MP4 or WebM video up to 4K at 24, 30 or 60 fps.</li></ol>
+<ol><li>Pick a device such as a phone, tablet, laptop, watch or browser window, then drop in a screenshot or a video. Add a second device if the shot needs one.</li><li>Set the shot: turn the device, frame the camera, pick the light and a background, or start from one of 22 templates. Camera moves and a keyframe timeline animate it.</li><li>Export a PNG, JPG or WebP up to 5K, with a transparent background if you want one, or an MP4 or WebM video up to 4K at 24, 30 or 60 fps.</li></ol>
 <p>Use it for app launches, case study covers and portfolio shots.</p>
 <h2>More free tools from 1655 Studio</h2>
 <ul>
@@ -729,20 +735,21 @@ const store = {
 };
 
 const DEFAULTS = {
-  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, lid: 112, fold: 180, foldBlur: 'auto', sample: 'app', glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
+  device: { type: 'phone', finish: 'cosmicOrange', orient: 'portrait', rotX: 0, rotY: -22, rotZ: 0, posX: 0, posY: 0, scale: 1, color: '#2f7d6b', menuBar: false, dock: false, browser: false, address: 'yourproduct.com', deckDark: false, winSize: 0.88, lid: 112, fold: 180, foldBlur: 'auto', sample: 'app', glare: 0.55, grain: 0.6, bright: 1, fit: 'crop', mediaX: 0.5, scroll: 0,
     island: true, corners: null, screenRadius: 0.12, fingers: true, screenKey: null, statusBar: false, statusTone: 'dark', radius: 0.06, border: 0.025, cropL: 0, cropR: 0, cropT: 0, cropB: 0 },
   camera: { yaw: 0, pitch: 6, roll: 0, zoom: 1, panX: 0, panY: 0, fov: 30 },
-  surface: { type: 'none', reflect: 1 },
+  surface: { type: 'none', reflect: 1, time: 'day' },
   light: { preset: 'studio', keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6', env: 1, envRot: 0, floor: false, shadow: 0.35, soft: 14, contact: true, screen: 1 },
   lens: { mode: 'none', auto: true, focus: 6, range: 0.08, falloff: 0.9, blur: 14, boost: 0.6, shape: 'circle',
     tiltPos: 0.5, tiltWidth: 0.2, tiltFeather: 0.25, tiltAngle: 0, radCX: 0.5, radCY: 0.5, radSharp: 0.22, radFeather: 0.35, dirAngle: 0 },
   fx: { exposure: 0, contrast: 0, saturation: 0, temp: 0, tint: 0, tone: 'soft', bloom: 0, bloomTh: 0.85, bloomRad: 1, grain: 0, grainSize: 1.4, sharpen: 0, sharpenRad: 1, vignette: 0, vignetteSoft: 0.5, ca: 0,
     fisheye: 0, pixel: 0, pixelSize: 4, leak: 0, leakAngle: 40, leakColor: '#ffb36b', fade: 0, list: [{ type: 'colour', on: true }] },
-  bg: { mode: 'preset', preset: 'airy', gallery: 'sky', c1: '#e3e6ea', c2: '#b7bec8', angle: 180, blur: 0, dim: 0 },
+  bg: { mode: 'preset', preset: 'airy', gallery: 'sky', c1: '#e3e6ea', c2: '#b7bec8', angle: 180, blur: 0, dim: 0, move: { kind: 'silk', dark: false, color: '#5b7cff', speed: 1, amount: 0.75 } },
   tl: { duration: 6, tracks: {}, ease: 'inout', loop: true, autokey: false },
   out: { kind: 'image', format: 'png', orient: 'landscape', size: '1920x1080', aspect: '1920:1080', cw: 1920, ch: 1080, quality: 0.92, vformat: 'mp4', vq: 'med', fps: 30, mblur: 'off', transparent: false, preview: 'auto' },
   shots: [],
-  media: { screen: null, bg: null, photo: null }
+  pair: { on: false, type: 'iphone18pro', finish: 'silver18', color: '#2f7d6b', x: 1, z: 0.5, rotY: 10, size: 1, lid: 112, orient: 'portrait', fit: 1 },
+  media: { screen: null, screen2: null, bg: null, photo: null }
 };
 
 // the scene a new visitor meets
@@ -780,12 +787,23 @@ const FINISHES = {
   asShot: { label: 'As photographed', frame: '#808080', back: '#808080' }
 };
 
+// Any colour you like, in brushed metal: the parts that are always a shade darker or lighter follow it
+const canPaint = (t) => !!DEVICES[t].satin || PHONES.includes(t);
+function finishOf(d = state.device) {
+  if (d.finish !== 'custom') return FINISHES[d.finish] || FINISHES.graphite;
+  const c = hexRGB(d.color), hex = (v) => '#' + ['x', 'y', 'z'].map((k) => Math.round(clamp(v[k], 0, 1) * 255).toString(16).padStart(2, '0')).join(''), to = (t, k) => hex({ x: lerp(c.x, t, k), y: lerp(c.y, t, k), z: lerp(c.z, t, k) });
+  return Object.assign({ label: 'Your colour', frame: d.color, back: to(1, 0.05), band: to(0, 0.35) }, d.type === 'neo' ? { key: to(1, 0.42), legend: luminance(d.color) > 0.42 ? to(0, 0.55) : to(1, 0.9), well: to(0, 0.08) } : null);
+}
+
 /* panels: [azimuth°, elevation°, width, height, intensity, colour] */
 const LIGHTS = {
   studio: { label: 'Studio', sky: '#9aa1aa', ground: '#26292e', panels: [[40, 32, 7, 5, 6, '#ffffff'], [-75, 12, 4, 7, 2.2, '#eef2ff'], [0, 82, 9, 3, 3, '#ffffff'], [178, 18, 3, 8, 4, '#ffffff']], key: { az: 35, el: 42, int: 1.7, color: '#fff3e6' } },
   soft: { label: 'Soft', sky: '#d4d8de', ground: '#7c818a', panels: [[30, 30, 12, 8, 1.75, '#ffffff'], [-60, 25, 10, 8, 1.3, '#ffffff'], [0, 85, 12, 12, 1.25, '#ffffff']], key: { az: 25, el: 55, int: 1.1, color: '#ffffff' } },
   dramatic: { label: 'Dramatic', sky: '#1c1d22', ground: '#060607', panels: [[115, 14, 2.4, 10, 12, '#ffffff'], [-120, 20, 2, 8, 5, '#d8e4ff'], [176, 24, 13, 3.4, 0.55, '#dfe6ff']], key: { az: -48, el: 30, int: 2.6, color: '#ffffff' } },
   sunset: { label: 'Golden', sky: '#e9a56c', ground: '#3b2a2d', panels: [[70, 6, 10, 3, 9, '#ffb36b'], [-100, 30, 6, 6, 1.5, '#8fa6ff']], key: { az: 70, el: 14, int: 2.2, color: '#ffbf8a' } },
+  deskDay: { hidden: true, label: 'Sunny day', sky: '#c3ccd6', ground: '#7d6654', panels: [[180, 20, 14, 8, 3.4, '#eaf2ff'], [28, 44, 9, 6, 1.7, '#ffffff'], [-62, 24, 5, 7, 1.1, '#fff6ea']], key: { az: -123, el: 35, int: 3, color: '#fff0d8' } },
+  deskGold: { hidden: true, label: 'Golden hour', sky: '#a98a78', ground: '#4d3527', panels: [[180, 13, 14, 6, 4.2, '#ffae68'], [30, 42, 9, 6, 1.0, '#ffe3cc'], [-62, 24, 5, 7, 0.7, '#ffd9b8']], key: { az: -122, el: 22, int: 3.6, color: '#ffbd84' } },
+  deskNight: { hidden: true, label: 'Rainy night', sky: '#1b2029', ground: '#17110d', panels: [[180, 16, 13, 6, 0.42, '#6d8cc4'], [-66, 22, 3.2, 3.2, 6, '#ffcb98'], [36, 40, 7, 5, 0.22, '#9fb4dc']], key: { az: -58, el: 40, int: 1.15, color: '#ffcb98' } },
   cool: { label: 'Cool', sky: '#a9bfd6', ground: '#1d2633', panels: [[-35, 28, 8, 5, 5, '#e6f0ff'], [150, 20, 3, 8, 4, '#bcd4ff'], [0, 80, 8, 4, 2, '#ffffff']], key: { az: -30, el: 40, int: 1.6, color: '#eaf2ff' } }
 };
 
@@ -1010,11 +1028,11 @@ const need = (s, a, b) => { if (!s.includes(a)) throw new Error('shader chunk ch
 /* Real pixels. Zoomed in until one pixel of the display covers several pixels of the picture, the screen breaks up
    into its light-emitting dots: a diamond layout of green ovals with red and blue between them on phone OLEDs, upright
    red, green and blue bars on laptops, tablets and monitors. Pixel counts are each device's own (see DEVICES). */
-const PIXU = { uPix: { value: new T.Vector2(1206, 2622) }, uOled: { value: 1 }, uPixOn: { value: 1 } };
 function addPixels(m) {
+  const U = m.userData.px = { uPix: { value: new T.Vector2(1206, 2622) }, uOled: { value: 1 }, uPixOn: { value: 1 }, tDeck: { value: null }, uDeck: { value: 0 } };
   m.customProgramCacheKey = () => 'diora-screen';
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, PIXU);
+    Object.assign(sh.uniforms, U);
     sh.vertexShader = need(need(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec2 vSU;'), '#include <begin_vertex>', '#include <begin_vertex>\nvSU = uv;');
     let f = need(sh.fragmentShader, '#include <common>', `#include <common>
       #if defined(DECODE_VIDEO_TEXTURE)
@@ -1022,15 +1040,29 @@ function addPixels(m) {
       #else
         #define PX_DECODE(c)
       #endif
-      varying vec2 vSU; uniform vec2 uPix; uniform float uOled, uPixOn; uniform mat3 uvTransform;
+      varying vec2 vSU; uniform sampler2D tDeck; uniform vec2 uPix; uniform float uOled, uPixOn, uDeck; uniform mat3 uvTransform;
       float pxDot(vec2 p, vec2 r, float aa) { float d = length(p / r) - 1.0; return 1.0 - smoothstep(-aa, aa, d); }
       float pxDia(vec2 p, float r, float aa) { float d = (abs(p.x) + abs(p.y)) / r - 1.0; return 1.0 - smoothstep(-aa, aa, d); }
       float pxBar(vec2 p, vec2 h, float aa) { vec2 q = abs(p) - h + 0.05; return 1.0 - smoothstep(0.05 - aa, 0.05 + aa, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)); }`);
+    // A picture enlarged past its own pixels is rebuilt from its sixteen nearest ones with a sharp cubic curve, held
+    // between its four neighbours so edges stay crisp without halos. The desktop, if there is one, lies on top.
+    f = need(f, '#include <map_pars_fragment>', `#include <map_pars_fragment>
+      vec3 pxTexel(ivec2 p, ivec2 n) { vec3 c = texelFetch(map, clamp(p, ivec2(0), n - 1), 0).rgb; PX_DECODE(c); return sqrt(max(c, 0.0)); }
+      vec4 pxCubic(float t) { float t2 = t * t, t3 = t2 * t; return vec4(-0.75 * t + 1.5 * t2 - 0.75 * t3, 1.0 - 2.25 * t2 + 1.25 * t3, 0.75 * t + 1.5 * t2 - 1.25 * t3, -0.75 * t2 + 0.75 * t3); }
+      vec3 pxCrisp(vec3 base) {
+        ivec2 n = textureSize(map, 0); vec2 q = vUv * vec2(n), g = fwidth(q); float k = 1.0 - smoothstep(0.5, 0.9, max(g.x, g.y)); if (k < 0.002) return base;
+        vec2 f = q - 0.5; ivec2 i = ivec2(floor(f)); f = fract(f); f = mix(f, f * f * (3.0 - 2.0 * f), 0.45); vec4 wx = pxCubic(f.x), wy = pxCubic(f.y); vec3 s = vec3(0.0), lo = vec3(9.0), hi = vec3(0.0);
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec3 c = pxTexel(i + ivec2(x - 1, y - 1), n); s += c * wx[x] * wy[y]; if (x > 0 && x < 3 && y > 0 && y < 3) { lo = min(lo, c); hi = max(hi, c); } }
+        s = clamp(s, lo, hi); return mix(base, s * s, k);
+      }
+      vec3 pxLin(vec3 c) { return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045)))); }
+      vec3 pxDeck(vec3 c, vec4 d) { return d.a < 0.002 ? c : mix(c, pxLin(min(d.rgb / d.a, 1.0)), d.a); }`);
     // how big a display pixel is on the picture decides how far the dots separate
-    f = need(f, '#include <map_fragment>', `vec4 pxBase = texture2D(map, vUv); PX_DECODE(pxBase.rgb); vec2 pp = vSU * uPix, fw = fwidth(pp); float per = 1.0 / max(max(fw.x, fw.y), 1e-5), pk = uPixOn * smoothstep(3.0, 7.5, per);
+    f = need(f, '#include <map_fragment>', `vec4 pxBase = texture2D(map, vUv); PX_DECODE(pxBase.rgb); pxBase.rgb = pxCrisp(pxBase.rgb);
+      if (uDeck > 0.5) pxBase.rgb = pxDeck(pxBase.rgb, texture2D(tDeck, vSU)); vec2 pp = vSU * uPix, fw = fwidth(pp); float per = 1.0 / max(max(fw.x, fw.y), 1e-5), pk = uPixOn * smoothstep(3.0, 7.5, per);
       if (pk > 0.001) {
         vec2 c = floor(pp), q = fract(pp) - 0.5; float aa = clamp(1.6 / per, 0.02, 0.5); vec3 e = vec3(0.0);
-        vec3 col = texture2DLodEXT(map, (uvTransform * vec3((c + 0.5) / uPix, 1.0)).xy, 0.0).rgb; PX_DECODE(col);
+        vec3 col = texture2DLodEXT(map, (uvTransform * vec3((c + 0.5) / uPix, 1.0)).xy, 0.0).rgb; PX_DECODE(col); if (uDeck > 0.5) col = pxDeck(col, texture2DLodEXT(tDeck, (c + 0.5) / uPix, 0.0));
         if (uOled > 0.5) {
           // green on every pixel, red and blue taking turns between them
           e.g = pxDot(q - vec2(0.0, 0.0), vec2(0.17, 0.235), aa * 2.6) * 1.05;
@@ -1729,7 +1761,7 @@ function buildLaptop(M, S) {
   // and where the middle of the lid's free edge is at any opening angle
   const grip = { path: 'device.lid', min: 0, max: 135, half: 27, dir: new T.Vector3(1, 0, 0),
     at: (a, out) => { const r = (90 - a) * deg, y = Hl + 9, z = -Lt / 2; return out.set(0, lid.position.y + y * Math.cos(r) - z * Math.sin(r), lid.position.z + y * Math.sin(r) + z * Math.cos(r)); } };
-  return { model: g, screen: scr, sw, sh, glare, lid, lidRect: [W / 2, Hl / 2, Hl / 2], baseBox: [W / 2, top, Dp / 2], hinge: grip, hulls: [base, shell] };
+  return { model: g, screen: scr, sw, sh, glare, lid, lidRect: [W / 2, Hl / 2, Hl / 2], baseBox: [W / 2, top, Dp / 2], notchMM: S.notch ? S.notch[1] : 0, hinge: grip, hulls: [base, shell] };
 }
 
 // iPhone Duo. Open 164.6 × 117.8 × 5.2 mm with a 1878 × 2670 inner display at 430 ppi;
@@ -1826,7 +1858,7 @@ function addFold(m, cover) {
         if (COVER < 0.5) c *= 1.0 - 0.045 * (1.0 - smoothstep(2.25, 2.5, distance(own, vec2(36.0, 0.5 * f_sizeB.y - 8.0))));
         float b = COVER > 0.5 ? mix(f_bright.z, f_bright.w, f_fx) : mix(f_bright.x, f_bright.y, f_fx); return vec4(c * b * (1.0 - dim * f_fx), 1.0);
       }`);
-    f = need(f, 'vec4 pxBase = texture2D(map, vUv);', 'vec4 pxBase = fScreen();'); f = need(f, 'pk = uPixOn *', 'pk = COVER > 0.5 ? 0.0 : uPixOn * (1.0 - f_fx) *'); sh.fragmentShader = f;
+    f = need(f, 'vec4 pxBase = texture2D(map, vUv); PX_DECODE(pxBase.rgb); pxBase.rgb = pxCrisp(pxBase.rgb);', 'vec4 pxBase = fScreen();'); f = need(f, 'pk = uPixOn *', 'pk = COVER > 0.5 ? 0.0 : uPixOn * (1.0 - f_fx) *'); sh.fragmentShader = f;
   };
 }
 function buildDuo(M) {
@@ -2669,7 +2701,51 @@ void main(){ vec3 s = vec3(0.0); float ws = 0.0;
   gl_FragColor = vec4(s / ws, 1.0); }`,
 { tColor: { value: null }, dir: { value: new T.Vector2(1, 0) }, res: { value: new T.Vector2() }, rad: { value: 1 } });
 
-const BG_GLSL = `uniform int bgMode; uniform vec3 bg1; uniform vec3 bg2; uniform float bgAngle; uniform float bgBlur; uniform float bgAspect; uniform float bgDim;
+/* Moving backdrops, worked out for every pixel from the time alone, so the preview, a still and a film show the same
+   thing. The clock runs round a circle once per timeline: noise is read along a loop and waves make whole turns, so
+   the film ends exactly where it began. */
+const BG_MOVE = `uniform int mvKind; uniform float mvDark, mvAmt, mvLoop, mvTurn, mvN; uniform vec3 mvA, mvB, mvC, mvD;
+float mvHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float mvNoise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(mvHash(i), mvHash(i + vec2(1.0, 0.0)), u.x), mix(mvHash(i + vec2(0.0, 1.0)), mvHash(i + 1.0), u.x), u.y); }
+vec2 mvDir(vec2 p) { float a = mvHash(p) * 6.2831853; return vec2(cos(a), sin(a)); }
+// about -0.7 to 0.7, and round where mvNoise is square
+float mvSoft(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(dot(mvDir(i), f), dot(mvDir(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x), mix(dot(mvDir(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(mvDir(i + 1.0), f - 1.0), u.x), u.y); }
+float mvFbm(vec2 p) { float s = 0.0, a = 0.55; for (int i = 0; i < 4; i++) { s += a * mvNoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 9.7; a *= 0.45; } return s; }
+vec3 mvScreen(vec3 a, vec3 b) { return 1.0 - (1.0 - a) * (1.0 - b); }
+// light over a dark sheet, or colour soaking into a pale one
+vec3 mvInk(vec3 base, vec3 col, float k) { return mvDark > 0.5 ? mvScreen(base, col * k) : mix(base, col, k); }
+vec3 mvColor(vec2 uv) {
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0), L = mvLoop * vec2(cos(mvTurn), sin(mvTurn)); float t = mvTurn * mvN; vec3 c = mvA;
+  if (mvKind == 0) { // silk
+    vec2 q = mat2(0.86, 0.51, -0.51, 0.86) * p, w = vec2(mvSoft(q * 1.1 + L), mvSoft(q * 1.1 + 5.2 - L)); q += w * 0.62; w.x += 0.4 * mvSoft(q * 2.1 + 9.0 + L);
+    float a = q.y * 8.4 + w.x * 4.2 + 0.9 * sin(q.x * 1.8 + t), h = 0.5 + 0.5 * sin(a), l = 0.5 + 0.5 * sin(a + 1.25), fine = 0.5 + 0.5 * sin(a * 2.0 + q.x * 3.0 + 1.0);
+    c = mvInk(c, mix(mvB, mvC, clamp(0.5 + w.y * 1.6, 0.0, 1.0)), mvAmt * mix(0.24, 0.96, smoothstep(0.0, 1.0, h))); c *= 1.0 - (mvDark > 0.5 ? 0.45 : 0.06) * mvAmt * pow(1.0 - h, 2.0);
+    c = mvInk(c, mix(mvD, vec3(1.0), 0.35), mvAmt * (mvDark > 0.5 ? 0.42 : 0.62) * pow(l, 7.0)); return mvInk(c, mvD, mvAmt * 0.12 * fine * h); }
+  if (mvKind == 1) { // drift
+    vec3 k[4]; k[0] = mvB; k[1] = mvC; k[2] = mvD; k[3] = mix(mvB, mvC, 0.5); p += 0.18 * (vec2(mvNoise(p * 2.0 + L), mvNoise(p * 2.0 + 4.0 - L)) - 0.5);
+    for (int i = 0; i < 4; i++) { float a = float(i) * 1.7 + 0.6, s = mod(float(i), 2.0) < 0.5 ? 1.0 : -1.0; vec2 o = vec2(cos(a), sin(a)) * vec2(0.46 * aspect, 0.42) + 0.17 * vec2(cos(t * s + a * 2.0), sin(t * s + a * 3.0)); float d = length(p - o) / (0.62 + 0.1 * float(i)); c = mvInk(c, k[i], mvAmt * 0.92 * exp(-d * d * 2.1)); } return c; }
+  if (mvKind == 2) { // aurora
+    for (int i = 0; i < 3; i++) { float fi = float(i), n = mvFbm(vec2(p.x * (1.1 + 0.4 * fi) + fi * 4.0, fi * 2.0) + L), y = -0.28 + 0.17 * fi + 0.5 * (n - 0.45) + 0.04 * sin(p.x * 5.0 + t + fi * 2.0), u = p.y - y, st = 0.62 + 0.38 * mvNoise(vec2(p.x * (15.0 + 7.0 * fi) + 6.0 * n, fi * 9.0) + L * 1.6);
+      float g = smoothstep(-0.09, 0.02, u) * exp(-max(u, 0.0) * (3.1 - 0.5 * fi)) * st; c = mvInk(c, mix(i == 0 ? mvB : i == 1 ? mvC : mvD, mvB, clamp(u * 1.4, 0.0, 1.0)), mvAmt * 0.86 * g); } return c; }
+  if (mvKind == 3) { // waves
+    c = mix(c, mvInk(c, mvC, 0.55 * mvAmt), smoothstep(-0.5, 0.6, p.y));
+    for (int i = 0; i < 6; i++) { float fi = float(i), s = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0, y = 0.24 - 0.135 * fi + 0.07 * sin(p.x * (1.7 + 0.35 * fi) + s * t + fi * 1.9) + 0.035 * sin(p.x * (3.9 - 0.3 * fi) - s * t + fi), u = y - p.y, e = fwidth(u) + 0.0012;
+      vec3 l = mix(mix(mvC, mvB, fi / 5.0), mvA, mvDark > 0.5 ? 0.62 - 0.07 * fi : 0.5 - 0.09 * fi); l = mix(l, mvD, 0.35 * exp(-max(u, 0.0) * 9.0)); float sh = exp(-max(-u, 0.0) * 16.0) * 0.16 * step(u, 0.0); c *= 1.0 - sh * mvAmt; c = mix(c, l, smoothstep(-e, e, u) * mix(0.35, 1.0, mvAmt)); } return c; }
+  if (mvKind == 4) { // dots
+    vec2 g = p * 27.0, id = floor(g), f = fract(g) - 0.5; float d = length(id / 27.0 - vec2(0.12, -0.05)), w = 0.5 + 0.5 * sin(d * 13.0 - t + 3.0 * mvNoise(id * 0.09 + L)), r = mix(0.05, 0.36, w * w) * mix(0.6, 1.0, mvAmt), e = fwidth(g.x) * 0.8;
+    c = mix(c, mvInk(c, mvC, 0.4 * mvAmt), smoothstep(0.75, 0.0, d)); return mvInk(c, mix(mvB, mvD, w), mvAmt * (0.25 + 0.75 * w) * (1.0 - smoothstep(r - e, r + e, length(f)))); }
+  if (mvKind == 5) { // rays
+    vec2 o = vec2(-0.62 * aspect, 0.78), v = p - o; float a = atan(v.y, v.x), r = length(v), n = mvNoise(vec2(a * 9.0, 2.0) + L) * 0.6 + mvNoise(vec2(a * 23.0, 7.0) - L * 1.4) * 0.4; n = smoothstep(0.32, 0.82, n);
+    c = mvInk(c, mvC, 0.5 * mvAmt * exp(-r * 0.9)); return mvInk(c, mix(mvD, mvB, clamp(r * 0.6, 0.0, 1.0)), mvAmt * n * exp(-r * 0.75) * 1.15); }
+  if (mvKind == 6) { // ripples
+    vec2 v = (p - vec2(0.0, -0.16)) * vec2(1.0, 1.75); float r = length(v) + 0.05 * (mvNoise(p * 3.0 + L) - 0.5), k = exp(-r * 0.75), w = cos(r * 20.0 - t), lit = 0.5 + 0.5 * dot(normalize(v + 1e-4), normalize(vec2(-0.6, 0.8))) * w;
+    c = mvInk(c, mix(mvC, mvB, clamp(r, 0.0, 1.0)), mvAmt * 0.6 * k); c *= 1.0 - 0.22 * mvAmt * k * (1.0 - lit); return mvInk(c, mvDark > 0.5 ? mvD : vec3(1.0), mvAmt * 0.6 * k * pow(lit, 3.0)); }
+  // water: bright threads where two sheets of ripples focus the light
+  vec2 q = p * 3.3 + 0.55 * vec2(mvSoft(p * 2.2 + L), mvSoft(p * 2.2 + 3.0 - L)); float a = 1.0 - min(abs(mvSoft(q + L * 1.2) + 0.35 * mvSoft(q * 2.0 + 4.0 - L)) * 1.9, 1.0), b = 1.0 - min(abs(mvSoft(q * 1.3 + 11.0 - L * 1.2) + 0.35 * mvSoft(q * 2.5 + L)) * 1.9, 1.0), k = pow(a * b, 2.4) * 1.1 + 0.42 * (pow(a, 7.0) + pow(b, 7.0));
+  c = mvInk(c, mix(mvB, mvC, uv.y), mvAmt * (mvDark > 0.5 ? 0.42 : 0.62)); return mix(c, mvScreen(c, mix(mvD, vec3(1.0), 0.6)), clamp(k * mvAmt, 0.0, 1.0));
+}
+`;
+const BG_GLSL = BG_MOVE + `uniform int bgMode; uniform vec3 bg1; uniform vec3 bg2; uniform float bgAngle; uniform float bgBlur; uniform float bgAspect; uniform float bgDim;
 vec3 bgColor(vec2 uv){
   if (bgMode == 0) return bg1;
   if (bgMode == 1) { float a = radians(bgAngle); vec2 d = vec2(sin(a), cos(a)); vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
@@ -2681,6 +2757,7 @@ vec3 bgColor(vec2 uv){
     else { float lod = log2(max(bgBlur * 0.35, 1.0)); for (int i = 0; i < 32; i++) { float fi = float(i); float r = sqrt((fi + 0.5) / 32.0) * bgBlur; float a = fi * 2.39996;
       s += texture2D(tBgImg, q + vec2(cos(a), sin(a)) * r / res, lod).rgb; } s /= 32.0; }
     return s * (1.0 - bgDim); }
+  if (bgMode == 5) return clamp(mvColor(uv), 0.0, 1.0);
   return vec3(0.0);
 }`;
 const finalMat = passMat(`
@@ -2738,6 +2815,7 @@ void main(){
   bloom: { value: 0 }, sharpen: { value: 0 }, sharpenRad: { value: 1 }, ca: { value: 0 },
   vignette: { value: 0 }, vignetteSoft: { value: 0.5 }, grain: { value: 0 }, grainSize: { value: 1 },
   bgMode: { value: 1 }, bg1: { value: new T.Vector3() }, bg2: { value: new T.Vector3() }, bgAngle: { value: 180 }, bgBlur: { value: 0 }, bgAspect: { value: 1 }, bgDim: { value: 0 },
+  mvKind: { value: 0 }, mvDark: { value: 0 }, mvAmt: { value: 0.7 }, mvLoop: { value: 0.3 }, mvTurn: { value: 0 }, mvN: { value: 1 }, mvA: { value: new T.Vector3(1, 1, 1) }, mvB: { value: new T.Vector3() }, mvC: { value: new T.Vector3() }, mvD: { value: new T.Vector3() },
   fisheye: { value: 0 }, pixel: { value: 0 }, pixelSize: { value: 4 }, leak: { value: 0 }, leakAngle: { value: 40 }, leakColor: { value: new T.Vector3(1, 0.7, 0.4) }, fade: { value: 0 }
 });
 const blankTex = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blankTex.needsUpdate = true;
@@ -2820,14 +2898,14 @@ function shadowPass(S, dir, ext, blurs) {
 // redraw the silhouettes before a frame is rendered, only when the floor shadow is on
 function floorShadow() {
   if (!floor.visible) return;
-  const size = box3.getSize(new T.Vector3()), diag = size.length(), ext = diag * 0.5 + 0.35 + shadowSoft * 0.012;
+  const size = box3.getSize(new T.Vector3()), diag = size.length(), desk = roomOn(), ext = (diag * 0.5 + 0.35 + shadowSoft * 0.012) * (desk ? 1.9 : 1); if (desk) room.shell.visible = room.under.visible = false;
   occMat.uniforms.floorY.value = floor.position.y; occMat.uniforms.hRange.value = Math.max(diag * 0.5, 0.2);
   const fv = floor.visible, prevClear = renderer.getClearAlpha(); floor.visible = false; scene.overrideMaterial = occMat;
   const soft = 2 + shadowSoft * 2.2;
   shadowPass(shKey, shadowDir, ext, [[shKey.occ, shKey.a, shKey.sharp, 2.2], [shKey.occ, shKey.b, shKey.soft, soft], [shKey.soft, shKey.b, shKey.soft, soft * 0.6]]);
   const real = floor.material === surfMat;
-  if (real || floorMat.uniforms.conOn.value > 0) shadowPass(shCon, new T.Vector3(0, 1, 0), Math.max(size.x, size.z) * 0.5 + (real ? 0.8 : 0.3), real ? [[shCon.occ, shCon.a, shCon.sharp, 3.5], [shCon.occ, shCon.b, shCon.soft, 16], [shCon.soft, shCon.b, shCon.soft, 16]] : [[shCon.occ, shCon.a, shCon.sharp, 3.5]]);
-  scene.overrideMaterial = null; floor.visible = fv; renderer.setClearColor(0x000000, prevClear);
+  if (real || floorMat.uniforms.conOn.value > 0) shadowPass(shCon, new T.Vector3(0, 1, 0), (Math.max(size.x, size.z) * 0.5 + (real ? 0.8 : 0.3)) * (desk ? 1.2 : 1), real ? [[shCon.occ, shCon.a, shCon.sharp, 3.5], [shCon.occ, shCon.b, shCon.soft, 16], [shCon.soft, shCon.b, shCon.soft, 16]] : [[shCon.occ, shCon.a, shCon.sharp, 3.5]]);
+  scene.overrideMaterial = null; floor.visible = fv; if (desk) room.shell.visible = room.under.visible = true; renderer.setClearColor(0x000000, prevClear);
 }
 const depthMat = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
 const pmrem = new T.PMREMGenerator(renderer);
@@ -3082,14 +3160,14 @@ function screenLight() {
    stone, or a gloss sheet in the backdrop's own colour. The table is lit by the same lights and room as the
    device, takes its shadow and the light of its screen, mirrors it (softer the further it is from the table, as
    polished stone does), mirrors the backdrop, and fades into the backdrop towards the horizon. */
-const SURFACES = { none: { label: 'None' }, shadow: { label: 'Shadow' }, marble: { label: 'Marble', rough: 0.2, gain: 1, tone: 0.98 }, stone: { label: 'Stone', rough: 0.46, gain: 1, tone: 0.42 }, gloss: { label: 'Gloss', rough: 0.07, gain: 1.25, tone: 0.96 } };
+const SURFACES = { none: { label: 'None' }, shadow: { label: 'Shadow' }, marble: { label: 'Marble', rough: 0.2, gain: 1, tone: 0.98 }, stone: { label: 'Stone', rough: 0.46, gain: 1, tone: 0.42 }, gloss: { label: 'Gloss', rough: 0.07, gain: 1.25, tone: 0.96 }, walnut: { label: 'Walnut', rough: 0.34, gain: 1, tone: 1.15 }, desk: { label: 'Desk', rough: 0.34, gain: 1, tone: 1 } };
 // how much light a level table gets from a lighting preset, so white marble sits just under white in every one of them
 function tableLight(P) { const sky = luminance(P.sky) ** 2.2; return P.panels.reduce((s, [, e, w, h, k]) => s + k * Math.max(Math.sin(e * deg), 0) * w * h / 100 / Math.PI, sky) + P.key.int * Math.sin(P.key.el * deg); }
 const surfaceOn = () => isGL2 && !!SURFACES[state.surface.type] && SURFACES[state.surface.type].rough !== undefined && !(inst && DEVICES[inst.type].photo);
 const mipRT = (w, h, o = {}) => new T.WebGLRenderTarget(w, h, Object.assign({ type: RT_TYPE, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, stencilBuffer: false }, o));
 RT.raw = new T.WebGLRenderTarget(4, 4, { type: RT_TYPE, stencilBuffer: true, samples: isGL2 ? 4 : 0 }); RT.refl = mipRT(4, 4, { depthBuffer: false }); RT.hgt = mipRT(4, 4, { type: T.UnsignedByteType }); RT.bg = mipRT(256, 144, { depthBuffer: false });
 const bgMat = passMat('uniform sampler2D tBgImg; uniform vec2 res; uniform float aspect;\n' + BG_GLSL + '\nvarying vec2 vUv; void main(){ gl_FragColor = bgMode == 4 ? vec4(0.0) : vec4(pow(max(bgColor(vUv), 0.0), vec3(2.2)), 1.0); }',
-  Object.fromEntries(['tBgImg', 'res', 'aspect', 'bgMode', 'bg1', 'bg2', 'bgAngle', 'bgBlur', 'bgAspect', 'bgDim'].map((k) => [k, finalMat.uniforms[k]])));
+  Object.fromEntries(['tBgImg', 'res', 'aspect', 'bgMode', 'bg1', 'bg2', 'bgAngle', 'bgBlur', 'bgAspect', 'bgDim', 'mvKind', 'mvDark', 'mvAmt', 'mvLoop', 'mvTurn', 'mvN', 'mvA', 'mvB', 'mvC', 'mvD'].map((k) => [k, finalMat.uniforms[k]])));
 // the stones are painted once by the graphics card, as tiles that repeat without a seam
 const stoneMat = passMat(`
 uniform int kind; varying vec2 vUv;
@@ -3098,6 +3176,8 @@ float gn(vec2 p, float per) { vec2 i = floor(p), f = fract(p), u = f * f * f * (
   vec2 a = mod(i, per), b = mod(i + 1.0, per);
   return mix(mix(dot(hsh(a), f), dot(hsh(vec2(b.x, a.y)), f - vec2(1.0, 0.0)), u.x), mix(dot(hsh(vec2(a.x, b.y)), f - vec2(0.0, 1.0)), dot(hsh(b), f - 1.0), u.x), u.y); }
 float fbm(vec2 p, float per) { float s = 0.0, a = 0.6; for (int i = 0; i < 6; i++) { s += a * gn(p, per); p = p * 2.0 + 17.0; per *= 2.0; a *= 0.52; } return s; }
+float gn2(vec2 p, vec2 per) { vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), a = mod(i, per), b = mod(i + 1.0, per);
+  return mix(mix(dot(hsh(a), f), dot(hsh(vec2(b.x, a.y)), f - vec2(1.0, 0.0)), u.x), mix(dot(hsh(vec2(a.x, b.y)), f - vec2(0.0, 1.0)), dot(hsh(b), f - 1.0), u.x), u.y); }
 float vein(float v, float w) { return 1.0 - smoothstep(0.0, w, abs(v)); }
 void main() {
   vec2 p = vUv * 3.0; vec3 c; float r;
@@ -3109,6 +3189,13 @@ void main() {
     c = mix(vec3(0.945, 0.944, 0.94), vec3(0.86, 0.865, 0.875), smoothstep(-0.1, 0.6, cloud));
     c = mix(c, vec3(0.79, 0.80, 0.82), soft * 0.42); c = mix(c, vec3(0.50, 0.515, 0.54), clamp(a * 0.72 + b * 0.5 + e * 0.4, 0.0, 0.85));
     r = 0.5 + 0.5 * clamp(a + b, 0.0, 1.0);
+  } else if (kind == 2) {
+    // walnut, four boards wide: growth rings drawn out along the board, a slow change of tone, and fine open pores
+    float bd = floor(vUv.y * 4.0), fy = fract(vUv.y * 4.0), id = hsh(vec2(bd, 3.0)).x; vec2 q = vec2(vUv.x + id * 0.7, vUv.y);
+    float warp = gn2(q * vec2(2.0, 8.0) + bd * 3.0, vec2(2.0, 8.0)) * 0.9 + gn2(q * vec2(5.0, 24.0), vec2(5.0, 24.0)) * 0.3, ring = vUv.y * 30.0 + warp * 4.6 + id * 5.0, g = 0.5 + 0.5 * sin(ring * 6.2831853), late = pow(g, 3.0);
+    float fine = gn2(q * vec2(10.0, 420.0), vec2(10.0, 420.0)), pore = smoothstep(0.26, 0.5, gn2(q * vec2(46.0, 620.0) + 7.0, vec2(46.0, 620.0))), tone = gn2(q * vec2(3.0, 5.0) + 2.0, vec2(3.0, 5.0));
+    c = mix(vec3(0.500, 0.366, 0.268), vec3(0.310, 0.212, 0.150), clamp(late * 0.62 + tone * 0.55 + 0.12 + id * 0.16, 0.0, 1.0)); c *= 1.0 + fine * 0.16; c = mix(c, vec3(0.17, 0.11, 0.075), pore * 0.55);
+    c *= mix(0.55, 1.0, smoothstep(0.0, 0.006, min(fy, 1.0 - fy))); r = clamp(0.45 + fine * 0.5 + pore * 0.4 - late * 0.1, 0.0, 1.0);
   } else {
     vec2 w = vec2(fbm(p * 2.0 + 3.0, 6.0), fbm(p * 2.0 + 8.0, 6.0)), q = p * 2.0 + w * 0.8;
     float big = fbm(q, 6.0), mid = fbm(q * 4.0 + 5.0, 24.0), fine = gn(p * 90.0, 270.0) * 0.6 + gn(p * 170.0, 510.0) * 0.5, chip = smoothstep(0.42, 0.6, gn(p * 40.0, 120.0) + mid * 0.5);
@@ -3127,10 +3214,10 @@ const stoneTex = {};
 function stone(k) {
   if (stoneTex[k]) return stoneTex[k].texture;
   const n = Math.min(2048, MAX_TEX), rt = mipRT(n, n, { type: T.UnsignedByteType, depthBuffer: false, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: MAX_ANISO });
-  stoneMat.uniforms.kind.value = k === 'marble' ? 0 : 1; pass(stoneMat, rt); stoneTex[k] = rt; return rt.texture;
+  stoneMat.uniforms.kind.value = { marble: 0, walnut: 2 }[k] ?? 1; pass(stoneMat, rt); stoneTex[k] = rt; return rt.texture;
 }
 const SU = {
-  tSurf: { value: blankTex }, uTile: { value: 1 }, uFlat: { value: 0 }, uRough: { value: 0.2 }, uGain: { value: 1 }, uDif: { value: 1 }, uGlow: { value: 1 }, uRefl: { value: 1 }, uFade: { value: new T.Vector2(4, 10) }, uCtr: { value: new T.Vector2() }, uShade: { value: 1 },
+  tSurf: { value: blankTex }, uTile: { value: 1 }, uFlat: { value: 0 }, uRough: { value: 0.2 }, uGain: { value: 1 }, uDif: { value: 1 }, uGlow: { value: 1 }, uRefl: { value: 1 }, uFade: { value: new T.Vector2(4, 10) }, uCtr: { value: new T.Vector2() }, uShade: { value: 1 }, uDesk: { value: new T.Vector4() }, uRoom: { value: new T.Vector4(0, 0, 0, 1) }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSun: { value: 0 },
   uTurn: TURN, tRefl: { value: RT.refl.texture }, tHgt: { value: RT.hgt.texture }, tBG: { value: RT.bg.texture }, uRes: { value: new T.Vector2() }, uVP: { value: new T.Matrix4() }, uPS: { value: 1 }, uHR: { value: 1 },
   tSharp: { value: shKey.sharp.texture }, tSoft: { value: shKey.soft.texture }, tCon: { value: shCon.sharp.texture }, tWide: { value: shCon.soft.texture }, keyMat: { value: shKey.mat }, conMat: { value: shCon.mat }
 };
@@ -3142,6 +3229,11 @@ surfMat.onBeforeCompile = (sh) => {
   let f = need(sh.fragmentShader, '#include <common>', `#include <common>
     varying vec3 vFW; uniform sampler2D tSurf, tRefl, tHgt, tBG, tSharp, tSoft, tCon, tWide, tFL; uniform mat4 keyMat, conMat, uVP; uniform vec3 flBox; uniform vec2 uFade, uCtr, uRes;
     uniform float uTurn, uTile, uFlat, uRough, uGain, uDif, uGlow, uRefl, uShade, uPS, uHR, flOn;
+    uniform vec4 uDesk, uRoom; uniform vec3 uSunDir; uniform float uSun;
+    // how much sun reaches this spot: the ray back to the sun has to pass one of the window's panes
+    float sfSun() {
+      vec3 p = (vFW - uRoom.xyz) / uRoom.w, d = uSunDir; if (d.z > -0.02) return 0.0; float t = (WIN_Z - p.z) / d.z; vec2 h = p.xy + d.xy * t; float s = 5.0 + t * 0.016, k = 0.0;
+      for (int i = 0; i < 3; i++) { float cx = (float(i) - 1.0) * WIN_STEP; vec2 e = vec2(WIN_HALF, 0.0); float ix = smoothstep(-s, s, e.x - abs(h.x - cx)); k += ix * (smoothstep(-s, s, h.y - WIN_LO) * smoothstep(-s, s, WIN_MID - h.y) + smoothstep(-s, s, h.y - WIN_MID2) * smoothstep(-s, s, WIN_HI - h.y)); } return k; }
     float sfIn(vec2 uv) { vec2 d = abs(uv - 0.5); return 1.0 - smoothstep(0.43, 0.5, max(d.x, d.y)); }
     float sfKey() { vec2 u = (keyMat * vec4(vFW, 1.0)).xy * 0.5 + 0.5, s = texture2D(tSharp, u).rg, o = texture2D(tSoft, u).rg;
       float h = o.r > 0.003 ? o.g / o.r : 1.0, k = smoothstep(0.0, 0.42, h); return mix(s.r, o.r, k) * mix(1.0, 0.72, k) * sfIn(u); }
@@ -3158,16 +3250,120 @@ surfMat.onBeforeCompile = (sh) => {
       return room * (1.0 - clamp(s.a, 0.0, 1.0)) + s.rgb;
     }`);
   f = need(f, '#include <map_fragment>', `vec4 sfT = texture2D(tSurf, vFW.xz / uTile); if (uFlat < 0.5) diffuseColor.rgb = pow(sfT.rgb, vec3(2.2)); else sfT.a = 0.5;
-    diffuseColor.a = 1.0 - smoothstep(uFade.x, uFade.y, length(vFW.xz - uCtr)); if (diffuseColor.a < 0.002) discard;`);
+    diffuseColor.a = 1.0 - smoothstep(uFade.x, uFade.y, length(vFW.xz - uCtr)); if (uDesk.z > 0.0) { vec2 e = abs(vFW.xz - uDesk.xy) - uDesk.zw; if (max(e.x, e.y) > 0.0) discard; diffuseColor.a = 1.0; } if (diffuseColor.a < 0.002) discard;`);
   f = need(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(uRough * (0.8 + 0.4 * sfT.a), 0.03, 1.0);');
-  f = need(f, '#include <lights_fragment_begin>', 'float sfK = 1.0 - uShade * sfKey(), sfA = mix(1.0, sfRoom(), uShade);\n' + need(T.ShaderChunk.lights_fragment_begin, DIR_INFO, DIR_INFO + ' if (UNROLLED_LOOP_INDEX == 0) directLight.color *= sfK; else directLight.color *= sfA;'));
+  f = need(f, '#include <lights_fragment_begin>', 'float sfK = 1.0 - uShade * sfKey(); if (uSun > 0.5) sfK *= sfSun(); float sfA = mix(1.0, sfRoom(), uShade);\n' + need(T.ShaderChunk.lights_fragment_begin, DIR_INFO, DIR_INFO + ' if (UNROLLED_LOOP_INDEX == 0) directLight.color *= sfK; else directLight.color *= sfA;'));
   f = need(f, '#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance = sfMirror(getIBLRadiance(geometry.viewDir, geometry.normal, max(material.roughness, 0.36)), material.roughness);');
   f = need(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
     { vec3 tn = texture2DLodEXT(tBG, vec2(0.5), 9.0).rgb; float tl = max(dot(tn, vec3(0.2126, 0.7152, 0.0722)), 0.02); reflectedLight.indirectDiffuse *= sfA * mix(vec3(1.0), clamp(tn / tl, 0.5, 1.6), 0.45);
-      reflectedLight.directDiffuse *= uDif; reflectedLight.indirectDiffuse *= uDif; reflectedLight.directSpecular *= uDif; reflectedLight.indirectSpecular *= uGain * uRefl;
+      reflectedLight.directDiffuse *= uDif; reflectedLight.indirectDiffuse *= uDif; reflectedLight.directSpecular *= uDif * (uDesk.z > 0.0 ? 0.2 : 1.0); reflectedLight.indirectSpecular *= uGain * uRefl;
       if (flOn > 0.5) { vec2 q = (vFW.xz - flBox.xy) / flBox.z, e = 1.0 - smoothstep(0.6, 1.0, abs(q)); reflectedLight.directDiffuse += texture2D(tFL, q * 0.5 + 0.5).rgb * e.x * e.y * diffuseColor.rgb * uGlow; } }`);
-  sh.fragmentShader = f;
+  sh.fragmentShader = f.replace(/WIN_(\w+)/g, (m, k) => ({ Z: ROOM.wall, STEP: ROOM.step, HALF: ROOM.pane, LO: ROOM.lo, MID: ROOM.mid - 14, MID2: ROOM.mid + 14, HI: ROOM.hi }[k]).toFixed(1));
 };
+/* The desk by a window. A small room built in millimetres round the device, at the device's own scale: a walnut desk, a
+   window with a view, a lamp and a few things that would be there. The things keep their distance from whatever stands on
+   the desk. The room only exists once it has been asked for. */
+const ROOM = { wall: -360, lo: 46, mid: 905, hi: 1330, pane: 268, step: 590, back: 344, front: 560, half: 1050 }, ROOM_TONE = { day: 1.12, gold: 0.98, night: 0.5 };
+const roomOn = () => !!room && room.group.visible;
+let room = null;
+// what is outside, painted soft because it is far out of focus
+function drawView(time) {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); let q = 7; const R = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+  const sky = { day: ['#5f9fe0', '#a9d0f2', '#e6f1f8'], gold: ['#7f86ad', '#f3b183', '#ffdca6'], night: ['#0a1020', '#141d33', '#27314a'] }[time], g = x.createLinearGradient(0, 0, 0, H * 0.7); sky.forEach((k, i) => g.addColorStop(i / 2, k)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const puff = (u, v, r, col, a) => { const p = x.createRadialGradient(u, v, 0, u, v, r); p.addColorStop(0, rgba(col, a)); p.addColorStop(0.55, rgba(col, a * 0.55)); p.addColorStop(1, rgba(col, 0)); x.fillStyle = p; x.fillRect(u - r, v - r, 2 * r, 2 * r); };
+  if (time === 'day') for (let i = 0; i < 46; i++) { const k = Math.floor(i / 9), u = [130, 380, 640, 860, 1010][k % 5]; puff(u + (R() - 0.5) * 210, 70 + k * 26 + (R() - 0.5) * 40, 26 + R() * 46, '#ffffff', 0.34); }
+  if (time === 'gold') { puff(300, 268, 330, '#ffe6b0', 0.95); puff(300, 262, 80, '#fffbe8', 1); for (let i = 0; i < 22; i++) { x.save(); x.translate(R() * W, 60 + R() * 130); x.scale(1, 0.16); puff(0, 0, 70 + R() * 130, i % 2 ? '#ffc7a0' : '#8d83ad', 0.4); x.restore(); } }
+  // two rows of roofs, then trees
+  [[250, 70, { day: '#a9bccb', gold: '#d9a184', night: '#161d2e' }], [292, 88, { day: '#8ea2ad', gold: '#a87263', night: '#101524' }]].forEach(([y, h, col], row) => { let u = -20; while (u < W) { const w = 34 + R() * 74, t = y - R() * h; x.fillStyle = col[time]; x.fillRect(u, t, w, H - t); if (time !== 'day') for (let k = 0; k < 9; k++) if (R() < (time === 'night' ? 0.62 : 0.16)) { x.fillStyle = rgba(R() < 0.75 ? '#ffc878' : '#cfe2ff', time === 'night' ? 0.85 : 0.5); x.fillRect(u + 5 + R() * (w - 14), t + 8 + R() * 90, 5, 7); } u += w + (row ? 4 : 0) + R() * 12; } });
+  const leaf = { day: ['#6f9a58', '#86ad63', '#567f4a'], gold: ['#6d5a3f', '#8d6c42', '#503f34'], night: ['#0b1118', '#0f1720', '#090d14'] }[time];
+  for (let i = 0; i < 150; i++) { const u = R() * W, v = 372 + R() * 150 - 60 * Math.max(0, Math.cos((u / W - 0.08) * 9)) * R(); puff(u, v, 30 + R() * 44, leaf[i % 3], 0.85); }
+  // out of focus: down to a small picture and up again; at night the lamps stay as clean discs, as they do through a lens
+  const s = document.createElement('canvas'), n = 170; s.width = n; s.height = n / 2; let y = s.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, n, n / 2); if (time !== 'night') return makeTex(s);
+  x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, W, H);
+  for (let i = 0; i < 96; i++) { const r = 4 + R() * 11, u = R() * W, v = 214 + R() * 150, col = ['#ffb45e', '#ff8a5c', '#ffd9a0', '#8fb8ff', '#ff5f6d', '#7ef0d0'][Math.floor(R() * R() * 6)]; x.fillStyle = rgba(col, 0.16 + R() * 0.4); x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); x.strokeStyle = rgba(col, 0.3); x.lineWidth = 1.4; x.stroke(); }
+  return makeTex(c);
+}
+const views = {};
+/* The glass. The view lies far behind it, so it shifts as the camera moves. On a rainy night beads sit on the pane and
+   some run down it, each one a small lens that shows the view upside down; they fall in time with the film. */
+const glassMat = new T.ShaderMaterial({ toneMapped: false, uniforms: { tView: { value: null }, gain: { value: 1 }, rain: { value: 0 }, turn: { value: 0 }, eye: { value: new T.Vector3() }, laps: { value: 1 } },
+  vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tView; uniform float gain, rain, turn, laps; uniform vec3 eye; varying vec3 vP;
+    float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    // a bead: which way its surface leans, and how much of it covers this spot
+    vec3 bead(vec2 d, float r) { float l = length(d) / r; return vec3(d / r, 1.0 - smoothstep(0.82, 1.0, l)); }
+    vec3 rest(vec2 p, float cell, float seed) { vec2 i = floor(p / cell), f = p - (i + 0.5) * cell; vec2 o = (vec2(h1(i + seed), h1(i + seed + 7.0)) - 0.5) * cell * 0.6; float s = h1(i + seed + 13.0); return s < 0.42 ? vec3(0.0) : bead((f - o) * vec2(1.0, 0.86), cell * mix(0.08, 0.24, s * s)); }
+    vec3 run(vec2 p, float w, float tall, float seed) {
+      float col = floor(p.x / w), hs = h1(vec2(col, seed)), n = laps * (hs < 0.4 ? 1.0 : hs < 0.8 ? 2.0 : 3.0), yy = p.y / tall + n * turn + hs * 7.0, row = floor(yy), f = fract(yy), k = h1(vec2(col, row + seed)); if (k < 0.35) return vec3(0.0);
+      float cx = (col + 0.5 + (k - 0.67) * 0.7) * w + sin(p.y * 0.045 + k * 20.0) * w * 0.07, at = 0.2 + 0.35 * k, r = w * mix(0.13, 0.2, hs); vec2 d = vec2(p.x - cx, (f - at) * tall); vec3 b = bead(d * vec2(1.0, d.y > 0.0 ? 0.62 : 1.0), r);
+      // the wet track above it, breaking up into small beads
+      float tr = smoothstep(at, at + 0.02, f) * (1.0 - smoothstep(at + 0.2, 0.98, f)); vec2 td = vec2(p.x - cx, mod(p.y, r * 2.1) - r * 1.05); vec3 t = bead(td, r * 0.42 * tr + 0.001); t.z *= tr; return b.z > t.z ? b : t; }
+    vec3 view(vec2 o, float lod) { vec3 d = vP + vec3(0.0) - eye; vec2 at = vP.xy + d.xy / min(d.z, -1.0) * -1500.0; vec2 uv = vec2(at.x / 3900.0 + 0.5, 0.385 + (at.y - eye.y) / 1950.0) + o; vec3 c = texture2D(tView, clamp(uv, 0.004, 0.996), lod).rgb; return c; }
+    void main() {
+      vec3 c = view(vec2(0.0), 0.0);
+      if (rain > 0.5) {
+        vec2 p = vP.xy; vec3 a = rest(p, 13.0, 1.0), b = rest(p + 5.0, 29.0, 4.0), d = run(p, 46.0, 420.0, 2.0), e = run(p + 17.0, 71.0, 610.0, 9.0); vec3 k = e.z > 0.01 ? e : d.z > 0.01 ? d : b.z > 0.01 ? b : a;
+        c = mix(c, vec3(0.05, 0.066, 0.1), 0.18); if (k.z > 0.01) { vec3 w = view(-k.xy * vec2(0.16, 0.24), 0.0); float l = length(k.xy); w = w * mix(1.35, 0.4, smoothstep(0.35, 1.0, l)) + vec3(0.55, 0.62, 0.75) * pow(max(0.0, 1.0 - length(k.xy - vec2(-0.32, 0.42)) * 2.6), 2.0) * 0.5; c = mix(c, w, k.z); }
+      }
+      gl_FragColor = vec4(c * gain, 1.0);
+    }` });
+function leafGeo(len, wid, droop, curl) {
+  const g = new T.PlaneGeometry(1, 1, 6, 14), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getY(i) + 0.5, w = wid * Math.pow(Math.sin(Math.PI * Math.pow(clamp(v, 0.001, 0.999), 0.72)), 0.85), a = droop * v; p.setXYZ(i, u * w / 2, len * v * Math.cos(a * 0.62), len * v * Math.sin(a * 0.62) + Math.abs(u) * w * curl * (1 - v * 0.4)); }
+  g.computeVertexNormals(); return g;
+}
+function buildRoom() {
+  const S = (o) => new T.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0 }, o)), group = new T.Group(), shell = new T.Group(), props = new T.Group(), under = new T.Group(); group.add(shell, under, props);
+  const add = (to, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; }, box = (w, h, d, r = 1.2) => slab(w, h, d, r, Math.min(r, 1.2), 2, 6, 3), mv = (g, x, y, z, rx = 0, ry = 0, rz = 0) => [g, new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(1, 1, 1))];
+  const mat = { wall: S({ color: 0xcfc6b8, roughness: 0.95 }), trim: S({ color: 0xe8e4dc, roughness: 0.5 }), wood: S({ map: null, color: 0xffffff, roughness: 0.5 }), dark: S({ color: 0x2a211b }), cloth: S({ color: 0xe9e2d6, roughness: 1, side: T.DoubleSide, emissive: 0xe9dfcf, emissiveIntensity: 0.25 }),
+    leaf: S({ color: 0x4d7040, roughness: 0.55, side: T.DoubleSide }), pot: S({ color: 0xd8cfc2, roughness: 0.7 }), soil: S({ color: 0x2b1f17, roughness: 1 }), mug: S({ color: 0xe9e6e0, roughness: 0.3 }), coffee: S({ color: 0x1c0f08, roughness: 0.12 }),
+    lamp: S({ color: 0x1f3a34, roughness: 0.38, metalness: 0.25 }), shade: S({ color: 0xe9dcc3, roughness: 0.95, emissive: 0xffc68c }), brass: S({ color: 0xc79a56, roughness: 0.3, metalness: 1 }), shadeIn: new T.MeshBasicMaterial({ color: 0xffffff, side: T.BackSide }), bulb: new T.MeshBasicMaterial({ color: 0xffffff }), paper: S({ color: 0xf3efe6, roughness: 0.9 }), note: S({ color: 0x3a4a63, roughness: 0.72 }), pen: S({ color: 0x17181b, roughness: 0.3 }), b1: S({ color: 0xb4553d }), b2: S({ color: 0xe0d5c0 }), b3: S({ color: 0x34566b }) };
+  mat.wood.map = stone('walnut');
+  // a linen shade: brightest level with the bulb, with the weave showing
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 256, 0, 0); [[0, 0.5], [0.34, 1], [0.62, 0.66], [1, 0.3]].forEach(([k, v]) => { const q = Math.round(255 * v); g.addColorStop(k, `rgb(${q},${q},${q})`); }); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.fillStyle = 'rgba(0,0,0,.1)'; for (let i = 0; i < 256; i += 4) { x.fillRect(i, 0, 1.4, 256); x.fillRect(0, i, 256, 1.4); } const t = makeTex(c); t.wrapS = T.RepeatWrapping; t.repeat.set(4, 1); mat.shade.emissiveMap = t; }
+  // wall with three tall openings, their frames, a sill
+  const wallS = new T.Shape(); wallS.moveTo(-4200, -760); wallS.lineTo(4200, -760); wallS.lineTo(4200, 2500); wallS.lineTo(-4200, 2500); const frames = [], H = ROOM.hi - ROOM.lo;
+  [-1, 0, 1].forEach((i) => { const cx = i * ROOM.step, w = ROOM.pane + 34, hole = new T.Path(); hole.moveTo(cx - w, ROOM.lo - 34); hole.lineTo(cx - w, ROOM.hi + 34); hole.lineTo(cx + w, ROOM.hi + 34); hole.lineTo(cx + w, ROOM.lo - 34); wallS.holes.push(hole);
+    const cy = (ROOM.lo + ROOM.hi) / 2; [-1, 1].forEach((s) => { frames.push(mv(box(36, H + 72, 46), cx + s * (ROOM.pane + 18), cy, 0)); frames.push(mv(box(2 * ROOM.pane + 72, 36, 46), cx, s < 0 ? ROOM.lo - 18 : ROOM.hi + 18, 0)); }); frames.push(mv(box(2 * ROOM.pane + 4, 26, 30), cx, ROOM.mid, 0)); });
+  add(shell, new T.ShapeGeometry(wallS), mat.wall, 0, 0, ROOM.wall - 14); add(shell, joined(frames), mat.trim, 0, 0, ROOM.wall); add(shell, box(3 * ROOM.step + 60, 20, 74, 4), mat.trim, 0, ROOM.lo - 44, ROOM.wall + 18);
+  const glass = add(shell, new T.PlaneGeometry(3 * ROOM.step, H + 60), glassMat, 0, 0, 0); { const p = glass.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getY(i) + (ROOM.lo + ROOM.hi) / 2, ROOM.wall - 12); glass.geometry.computeBoundingSphere(); }
+  glass.onBeforeRender = (r, sc, cam) => { glassMat.uniforms.eye.value.setFromMatrixPosition(cam.matrixWorld); glass.worldToLocal(glassMat.uniforms.eye.value); };
+  [-1, 1].forEach((s) => { const w = add(shell, new T.PlaneGeometry(4200, 3300), mat.wall, s * 2600, 860, 1700); w.rotation.y = -s * Math.PI / 2;
+    // linen curtains, drawn to the sides
+    const c = new T.PlaneGeometry(420, 2240, 90, 1), p = c.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i); p.setZ(i, 26 * Math.sin(u * 0.105) + 9 * Math.sin(u * 0.27 + 1)); } c.computeVertexNormals(); add(shell, c, mat.cloth, s * 1090, 470, ROOM.wall + 62); });
+  // the desk: its top is the table that everything mirrors in; this is the board under it
+  const depth = ROOM.back + ROOM.front, cz = (ROOM.front - ROOM.back) / 2, board = add(under, box(ROOM.half * 2, 32, depth, 3), mat.wood, 0, -16.6, cz); { const g = board.geometry, p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 880, (p.getY(i) + p.getZ(i)) / 880); }
+  add(under, box(ROOM.half * 2 - 60, 706, 22), mat.wood, 0, -386, ROOM.front - 70);
+  add(under, new T.PlaneGeometry(9000, 6000), mat.dark, 0, -742, 1200).rotation.x = -Math.PI / 2;
+  const put = {}, thing = (k) => { const g = put[k] = new T.Group(); props.add(g); return g; }, turned = (pts, m, to, y = 0) => { const q = add(to, lathe(pts, 64, 50), m, 0, y, 0); q.rotation.x = -Math.PI / 2; return q; };
+  // a mug, half drunk
+  { const g = thing('mug'); turned([[0, 0], [35, 0], [38.5, 3], [40, 10], [40.5, 84], [39.8, 86.5], [38, 86.5], [37, 84], [36.6, 12], [33, 7], [0, 6]], mat.mug, g); turned([[36.8, 0], [0, 0]], mat.coffee, g, 66).material.side = T.DoubleSide; const h = add(g, new T.TorusGeometry(23, 5, 14, 40, Math.PI * 1.12), mat.mug, 39, 45, 0); h.rotation.z = -Math.PI * 0.56; h.scale.set(0.86, 1.1, 1); g.rotation.y = -0.5; }
+  // a plant in a stoneware pot
+  { const g = thing('plant'); turned([[0, 0], [50, 0], [54, 3], [66, 96], [68, 104], [67, 109], [62, 109], [60, 100], [58, 92], [0, 92]], mat.pot, g); turned([[59, 0], [0, 4]], mat.soil, g, 94).material.side = T.DoubleSide; const L = []; let q = 11; const R = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+    for (let i = 0; i < 26; i++) { const a = i * 2.399963, k = i / 26, len = lerp(300, 170, k) * (0.85 + R() * 0.3), m = new T.Matrix4().makeRotationY(a + (R() - 0.5) * 0.4).multiply(new T.Matrix4().makeTranslation(0, 96, 6 + k * 14)).multiply(new T.Matrix4().makeRotationX(lerp(0.12, 1.02, k) + (R() - 0.5) * 0.16)); L.push([leafGeo(len, lerp(46, 58, R()), lerp(0.5, 1.25, R()), 0.22), m]); } add(g, joined(L), mat.leaf); }
+  // three books, one not quite straight
+  { const g = thing('books'); [[214, 27, 150, mat.b3, 0.02], [205, 21, 142, mat.b2, -0.09], [178, 17, 122, mat.b1, 0.13]].reduce((y, [w, h, d, m, r]) => { const b = new T.Group(); b.position.y = y; b.rotation.y = r; g.add(b); add(b, joined([mv(box(w, 2.6, d, 1.4), 0, 1.3, 0), mv(box(w, 2.6, d, 1.4), 0, h - 1.3, 0), mv(box(3.4, h - 0.6, d, 1.4), -w / 2 + 1.7, h / 2, 0)]), m); add(b, box(w - 9, h - 5, d - 8, 0.6), mat.paper, 1.5, h / 2, 0); return y + h; }, 0); }
+  // a notebook with a pen across it
+  { const g = thing('note'); add(g, box(132, 11, 196, 2.4), mat.note, 0, 5.6, 0); add(g, box(127, 7.4, 192, 0.8), mat.paper, 2.2, 5.6, 0); const p = add(g, new T.CylinderGeometry(4.1, 4.1, 128, 24), mat.pen, 14, 15.3, 8); p.rotation.set(Math.PI / 2, 0, 0.62); const t = add(g, new T.CylinderGeometry(4.1, 0.7, 13, 24), mat.brass, 0, 0, 0); p.add(t); t.position.y = -70; const cl = add(p, box(2, 34, 1.4, 0.6), mat.brass, 0, 42, 4.6); cl.renderOrder = 0; }
+  // the lamp: a heavy foot, a bent stem, a metal shade that throws its light down
+  const lamp = thing('lamp'), sx = 104, sy = 296; { turned([[0, 0], [82, 0], [84, 3], [84, 9], [80, 14], [12, 18], [9, 24], [0, 24]], mat.lamp, lamp);
+    const path = new T.CatmullRomCurve3([[0, 18, 0], [0, 150, 0], [0, 270, 0], [14, 338, 0], [58, 368, 0], [sx, 357, 0]].map((v) => new T.Vector3(...v)), false, 'catmullrom', 0.4); add(lamp, new T.TubeGeometry(path, 60, 5.2, 16), mat.brass);
+    const prof = Array.from({ length: 15 }, (_, i) => [lerp(96, 44, i / 14), lerp(-52, 62, i / 14)]); turned(prof, mat.shade, lamp, sy).position.x = sx; turned(prof.map(([r, z]) => [r - 1.2, z]), mat.shadeIn, lamp, sy).position.x = sx; [[96, -52], [44, 62]].forEach(([r, z]) => { const t = add(lamp, new T.TorusGeometry(r, 1.3, 8, 72), mat.trim, sx, sy + z, 0); t.rotation.x = Math.PI / 2; }); add(lamp, new T.SphereGeometry(21, 28, 20), mat.bulb, sx, sy - 14, 0); }
+  const glow = new T.PointLight(0xffc892, 0, 1, 1.6); glow.position.set(sx, sy - 40, 0); lamp.add(glow);
+  scene.add(group); return { group, shell, under, props, put, mat, glow };
+}
+function syncRoom() {
+  const on = surfaceOn() && state.surface.type === 'desk'; if (on && !room) room = buildRoom(); SU.uDesk.value.z = 0; SU.uSun.value = 0; if (!room) return; room.group.visible = on; if (!on) return;
+  const k = inst.holder.scale.x * state.device.scale, y = floor.position.y, time = state.surface.time, L = state.light, M = room.mat; room.group.scale.setScalar(k); room.group.position.set(0, y + 0.002, 0);
+  SU.uDesk.value.set(0, (ROOM.front - ROOM.back) / 2 * k, ROOM.half * k, (ROOM.front + ROOM.back) / 2 * k); SU.uRoom.value.set(0, y, 0, k);
+  const az = L.keyAz * deg, el = L.keyEl * deg; SU.uSunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); SU.uSun.value = time === 'night' ? 0 : 1;
+  const U = glassMat.uniforms, D = Math.max(state.tl.duration, 0.5); U.tView.value = views[time] || (views[time] = drawView(time)); U.gain.value = { day: 1.5, gold: 1.45, night: 0.8 }[time]; U.rain.value = time === 'night' ? 1 : 0; U.laps.value = Math.max(1, Math.round(D / 7));
+  // the lamp is on once the sun is low
+  const lit = { day: 0, gold: 0.55, night: 1 }[time]; room.glow.intensity = lit * 1.9; room.glow.distance = 1500 * k; M.bulb.color.setRGB(0.5 + 5.5 * lit, 0.48 + 3.9 * lit, 0.44 + 2.2 * lit); M.shadeIn.color.setRGB(0.4 + 1.9 * lit, 0.37 + 1.3 * lit, 0.32 + 0.75 * lit); M.shade.emissiveIntensity = lit * 1.5; M.cloth.emissiveIntensity = { day: 0.42, gold: 0.24, night: 0.015 }[time]; M.cloth.emissive.set(time === 'gold' ? '#ffb27a' : '#f0e8da');
+  Object.values(M).forEach((m) => { if (m.envMapIntensity !== undefined) m.envMapIntensity = L.env * (m === M.wood ? 0.8 : 1); });
+  // each thing keeps clear of what stands on the desk
+  const s = box3.getSize(new T.Vector3()).multiplyScalar(0.5 / k), cx = center.x / k, hx = Math.max(s.x, 60), r = cx + hx, l = cx - hx, P = room.put, tight = clamp((hx - 45) / 100, 0, 1); P.mug.position.set(r + lerp(118, 92, tight), 0, lerp(-190, 26, tight)); P.books.position.set(r + lerp(176, 196, tight), 0, lerp(-236, -186, tight)); P.books.rotation.y = -0.18; P.plant.position.set(Math.max(r + 330, 430), 0, -216); P.note.position.set(l - 150, 0, 118); P.note.rotation.y = 0.3; P.lamp.position.set(l - 236, 0, -168);
+}
 const mirCam = new T.PerspectiveCamera(); mirCam.matrixAutoUpdate = false;
 const mirM = new T.Matrix4(), mirX = new T.Matrix4().makeScale(-1, 1, 1);
 // The device seen in the table: the camera is mirrored in the table's plane and the picture flipped back, so every
@@ -3179,18 +3375,18 @@ function mirrorPass(w, h) {
   camera.updateMatrixWorld(); mirM.set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1);
   mirCam.matrix.multiplyMatrices(mirM, camera.matrixWorld); mirCam.near = camera.near; mirCam.far = camera.far;
   mirCam.projectionMatrix.copy(camera.projectionMatrix).premultiply(mirX); mirCam.projectionMatrixInverse.copy(mirCam.projectionMatrix).invert(); mirCam.updateMatrixWorld(true);
-  floor.visible = false;
+  floor.visible = false; if (room) room.under.visible = false;
   renderer.setRenderTarget(RT.raw); renderer.clear(); renderer.render(scene, mirCam); capMat.uniforms.tA.value = RT.raw.texture; pass(capMat, RT.refl);
   const hr = Math.max(box3.getSize(new T.Vector3()).y, 0.05); occMat.uniforms.floorY.value = y; occMat.uniforms.hRange.value = hr; scene.overrideMaterial = occMat;
-  renderer.setRenderTarget(RT.hgt); renderer.clear(); renderer.render(scene, mirCam); scene.overrideMaterial = null; floor.visible = true;
+  renderer.setRenderTarget(RT.hgt); renderer.clear(); renderer.render(scene, mirCam); scene.overrideMaterial = null; floor.visible = true; if (room) room.under.visible = true;
   pass(bgMat, RT.bg);
   SU.uHR.value = hr; SU.uRes.value.set(w, h); SU.uPS.value = h * 0.5 * camera.projectionMatrix.elements[5]; SU.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
 }
 function updateSurface() {
-  const S = SURFACES[state.surface.type], on = surfaceOn(); floor.material = on ? surfMat : floorMat; if (!on) return;
+  const S = SURFACES[state.surface.type], on = surfaceOn(); floor.material = on ? surfMat : floorMat; syncRoom(); if (!on) return;
   const k = state.surface.type, half = DIST_K / Math.max(state.camera.zoom, 0.05) * Math.max(aspectNow, 1), mm = 2.5 / Math.max(...inst.sizeMM);
-  if (k === 'gloss') { SU.uFlat.value = 1; surfMat.color.copy(glossTone()); } else { SU.uFlat.value = 0; surfMat.color.set(0xffffff); SU.tSurf.value = stone(k); }
-  SU.uTile.value = 520 * mm; SU.uRough.value = S.rough; SU.uGain.value = S.gain; SU.uGlow.value = k === 'stone' ? 2.1 : 1; SU.uDif.value = S.tone / tableLight(LIGHTS[state.light.preset] || LIGHTS.studio); SU.uRefl.value = state.surface.reflect;
+  if (k === 'gloss') { SU.uFlat.value = 1; surfMat.color.copy(glossTone()); } else { SU.uFlat.value = 0; surfMat.color.set(0xffffff); SU.tSurf.value = stone(k === 'desk' ? 'walnut' : k); }
+  SU.uTile.value = (k === 'walnut' || k === 'desk' ? 880 : 520) * mm; SU.uRough.value = S.rough; SU.uGain.value = S.gain; SU.uGlow.value = k === 'stone' ? 2.1 : 1; SU.uDif.value = (k === 'desk' ? ROOM_TONE[state.surface.time] || 1 : S.tone) / tableLight(LIGHTS[state.light.preset] || LIGHTS.studio); SU.uRefl.value = state.surface.reflect;
   SU.uCtr.value.set(center.x, center.z); const r0 = Math.max(3.2, half * 1.25); SU.uFade.value.set(r0, r0 * 2.7);
   SU.uShade.value = 1 - Math.pow(1 - clamp(state.light.shadow, 0, 1), 3); surfMat.envMapIntensity = state.light.env;
 }
@@ -3200,6 +3396,7 @@ function glossTone() {
   const b = state.bg, c = new T.Color(); let hex = b.c1;
   if (b.mode === 'linear') hex = Math.cos(b.angle * deg) > 0 ? b.c1 : b.c2; else if (b.mode === 'radial') hex = b.c2;
   else if (b.mode === 'transparent') hex = '#f2f2f3';
+  else if (b.mode === 'motion') { const [p, q] = movePalette(b.move), v = p.clone().lerp(q, b.move.dark ? 0.12 : 0.45); return c.setRGB(v.x, v.y, v.z).convertSRGBToLinear(); }
   else if (b.mode === 'preset' || b.mode === 'image') {
     const key = b.mode === 'preset' ? 'p' + b.preset : 'g' + b.gallery; if (toneCache.has(key)) return c.copy(toneCache.get(key));
     const src = b.mode === 'preset' ? generatedBg('preset', b.preset) : b.gallery === 'upload' ? curMedia('bg') : generatedBg('gallery', b.gallery), im = src && src.tex && src.tex.image;
@@ -3212,8 +3409,8 @@ function glossTone() {
 }
 const insts = {}; let inst = null;
 let cardOpts = { aspect: 1.6, radius: 0.06, border: 0.025 };
-function getInst(type) {
-  if (insts[type]) return insts[type];
+function getInst(type, slot = '') {
+  if (insts[type + slot]) return insts[type + slot];
   const M = makeMats(); ['frame', 'pad', 'backMetal', 'plateau'].forEach((k) => addGrain(M[k], 'metal')); addGrain(M.back, 'glass'); addGrain(M.key, 'key');
   if (type === 'duo' && isGL2) { addFold(M.screen, false); addFold(M.cover, true); }
   if (DEVICES[type].lidded) { addDepthShade(M.key, -1.05, -0.3, 0.12); addDepthShade(M.well, KB.plate - 0.4, KB.plate - 0.02, 0.1); }
@@ -3226,14 +3423,14 @@ function getInst(type) {
   const box = new T.Box3().setFromObject(r.model), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
   const holder = new T.Group(); holder.scale.setScalar(2.5 / Math.max(size.x, size.y, size.z));
   r.model.position.sub(c); holder.add(r.model);
-  const it = { type, holder, model: r.model, sizeMM: [size.x, size.y, size.z], mats: M, screen: r.screen, sw: r.sw, sh: r.sh, glare: r.glare, lid: r.lid, fold: r.fold || null, coverX: r.coverX || 0, dims: r.dims || null, lidRect: r.lidRect || null, baseBox: r.baseBox || null, hinge: r.hinge || null, barMesh: r.barMesh,
+  const it = { type, holder, model: r.model, sizeMM: [size.x, size.y, size.z], mats: M, screen: r.screen, sw: r.sw, sh: r.sh, glare: r.glare, lid: r.lid, fold: r.fold || null, coverX: r.coverX || 0, dims: r.dims || null, lidRect: r.lidRect || null, baseBox: r.baseBox || null, hinge: r.hinge || null, barMesh: r.barMesh, notchMM: r.notchMM || 0,
     hulls: r.hulls || [r.model], orientable: !!DEVICES[type].orientable, uvLand: false, notch: r.notch || null, status: null, statusKey: '' };
   if (HAS_STATUS[type]) {
     const sm = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
     it.status = new T.Mesh(r.screen.geometry, sm); it.status.position.z = 0.012; it.status.renderOrder = 1; it.status.visible = false; r.screen.add(it.status);
   }
   if (type === 'card') it.cardKey = cardOpts.key;
-  insts[type] = it; return it;
+  insts[type + slot] = it; return it;
 }
 function disposeInst(it) {
   it.holder.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -3253,7 +3450,7 @@ function switchDevice(type) {
 }
 const applied = { finish: null };
 function applyFinish() {
-  const F = FINISHES[state.device.finish] || FINISHES.graphite, M = inst.mats;
+  const F = finishOf(), M = inst.mats;
   M.frame.color.set(F.frame); M.back.color.set(F.back); M.pad.color.set(F.frame); M.band.color.set(F.band || '#2b2e33'); M.card.color.set(F.back);
   M.backMetal.color.set(F.frame); M.plateau.color.set(F.frame); M.backGloss.color.set(F.back); M.lensRing.color.set(F.frame);
   M.ctrlGlass.color.set(F.frame).multiplyScalar(0.62);
@@ -3271,6 +3468,50 @@ function applyFinish() {
   }
 }
 
+/* A second device in the same shot. It is built from the same parts, stands on the same table and keeps its true size
+   next to the first one. The functions that dress a device work on `inst` and state.device, so for the second one
+   those two are swapped for a moment. */
+const pairRig = new T.Group(), pairTurn = new T.Group(); pairRig.add(pairTurn); deviceRoot.add(pairRig);
+let pairInst = null, pairPaint = '';
+const PAIRABLE = Object.keys(DEVICES).filter((k) => !['photo', 'card', 'duo'].includes(k));
+const pairOn = () => state.pair.on && isGL2 && !DEVICES[state.device.type].photo;
+function asPair(fn) {
+  const i = inst, d = state.device, m = state.media, p = state.pair;
+  inst = pairInst; state.device = Object.assign(clone(DEFAULTS.device), { type: p.type, finish: p.finish, color: p.color, orient: p.orient, lid: p.lid, glare: d.glare, grain: d.grain, bright: d.bright, sample: d.sample }); state.media = Object.assign({}, m, { screen: m.screen2 || null });
+  try { return fn(); } finally { inst = i; state.device = d; state.media = m; }
+}
+function syncPair() {
+  const p = state.pair, on = pairOn(); if (pairInst && (!on || pairInst.type !== p.type)) { pairTurn.remove(pairInst.holder); pairInst = null; pairPaint = ''; } if (!on) return;
+  if (!PAIRABLE.includes(p.type)) p.type = 'iphone18pro';
+  if (!DEVICES[p.type].finishes.includes(p.finish) && !(p.finish === 'custom' && canPaint(p.type))) p.finish = DEVICES[p.type].finishes[0];
+  if (!pairInst) { pairInst = getInst(p.type, '#2'); pairTurn.add(pairInst.holder); }
+  asPair(() => { const k = p.finish + (p.finish === 'custom' ? p.color : ''); if (k !== pairPaint) { applyFinish(); pairPaint = k; } updateScreenTexture(); });
+  if (pairInst.lid) pairInst.lid.rotation.x = (90 - p.lid) * deg; if (pairInst.glare) { pairInst.glare.visible = state.device.glare > 0.001; pairInst.mats.glare.envMapIntensity = state.device.glare * 3; }
+}
+// [width, height, depth] in scene units of a device as it stands
+function standing(it, scale, land) { const [w, h, d] = it.sizeMM.map((v) => v * scale); return land ? [h, w, d] : [w, h, d]; }
+// both stand on the same level, and the two together stay in the middle of the frame
+function placePair() {
+  orient.position.set(0, 0, 0); if (!pairInst) return; const p = state.pair, s = inst.holder.scale.x, a = standing(inst, s, inst.orientable && state.device.orient === 'landscape'), b = standing(pairInst, s * p.size, pairInst.orientable && p.orient === 'landscape');
+  pairInst.holder.scale.setScalar(s * p.size); pairTurn.rotation.z = pairInst.orientable && p.orient === 'landscape' ? -Math.PI / 2 : 0; pairRig.rotation.y = p.rotY * deg;
+  const sx = -(Math.min(-a[0] / 2, p.x - b[0] / 2) + Math.max(a[0] / 2, p.x + b[0] / 2)) / 2, sy = -Math.max(0, b[1] - a[1]) / 2;
+  orient.position.set(sx, sy, 0); pairRig.position.set(p.x + sx, sy - a[1] / 2 + b[1] / 2, p.z);
+}
+// a sensible first spot: the smaller one in front, overlapping a corner of the larger, or side by side when alike
+function seatPair() {
+  const p = state.pair, it = getInst(p.type, '#2'), s = inst.holder.scale.x, a = standing(inst, s, inst.orientable && state.device.orient === 'landscape'), b = standing(it, s * p.size, it.orientable && p.orient === 'landscape'), gap = 14 * s, r = b[0] / a[0];
+  if (r > 1.5) { p.x = -(b[0] / 2 - a[0] * 0.55); p.z = -(a[2] + b[2]) / 2 - gap; p.rotY = 6; } else if (r > 0.66) { p.x = a[0] * 1.14; p.z = -(a[2] + b[2]) / 2 - gap; p.rotY = 0; } else { p.x = a[0] / 2 - b[0] * 0.12; p.z = (a[2] + b[2]) / 2 + gap; p.rotY = 8; }
+  const w = Math.max(a[0] / 2, p.x + b[0] / 2) - Math.min(-a[0] / 2, p.x - b[0] / 2), h = Math.max(a[1], b[1]), need0 = Math.max(a[0] / aspectNow, a[1]), need1 = Math.max(w / aspectNow, h), k = clamp(need0 / need1, 0.2, 1);
+  zoomShots(k / (p.fit || 1)); p.fit = k;
+}
+// step back, or forward again, through the whole film
+function zoomShots(k) {
+  if (Math.abs(k - 1) < 1e-3) return; const z = 'camera.zoom'; state.camera.zoom = clamp(state.camera.zoom * k, 0.2, ZOOM_MAX);
+  state.shots.forEach((s) => [s.a, s.b].forEach((q) => { if (q[z]) q[z] *= k; })); (state.tl.tracks[z] || []).forEach((q) => { q.v *= k; });
+}
+function addPair() { state.pair.on = true; state.pair.fit = 1; if (DEVICES[state.device.type].lidded || state.device.type === 'display') { if (DEVICES[state.pair.type].lidded) state.pair.type = 'iphone18pro'; } else if (!DEVICES[state.pair.type].lidded && state.pair.type === state.device.type) state.pair.finish = DEVICES[state.pair.type].finishes.find((f) => f !== state.device.finish) || state.pair.finish; seatPair(); applyState(); syncControls(); commit(); }
+function dropPair() { zoomShots(1 / (state.pair.fit || 1)); state.pair.on = false; state.pair.fit = 1; state.media.screen2 = null; applyState(); syncControls(); commit(); }
+
 // a colourful abstract wallpaper, for scenes where the screen is the light source
 function drawWall(x, w, h) {
   const W = 480, H = Math.round(480 * h / w), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), a = img.data;
@@ -3287,7 +3528,7 @@ function drawWall(x, w, h) {
 const placeholders = new Map();
 function placeholderTex(it) {
   const land = it.orientable && state.device.orient === 'landscape';
-  const wall = state.device.sample === 'wall', ar = land ? it.sh / it.sw : it.sw / it.sh, k = it.type + '|' + ar.toFixed(2) + (wall ? '|wall' : '');
+  const wall = state.device.sample === 'wall', ar = land ? it.sh / it.sw : it.sw / it.sh, k = it.type + '|' + ar.toFixed(2) + (wall ? '|wall' : '') + (inst === pairInst ? '|2' : '');
   if (placeholders.has(k)) return placeholders.get(k);
   // sample screens render at the device's native resolution
   const res = DEVICES[it.type].res; let w, h;
@@ -3298,7 +3539,80 @@ function placeholderTex(it) {
   const t = makeTex(c); t.userData.placeholder = true; placeholders.set(k, t); return t;
 }
 
+/* The desktop on a laptop's or a monitor's screen: menu bar, dock, and a browser window round the picture. All of it is
+   drawn here, icons included, on a see-through sheet laid over the picture, so a video keeps playing underneath. */
+const hasDeck = (t) => !!DEVICES[t].lidded || t === 'display';
+const DOCK_APPS = [['#ff8f5a', '#f2543d', 'wave'], ['#5ab0ff', '#2563eb', 'ring'], ['#6ee7a8', '#12a150', 'talk'], ['#ffffff', '#e8eaee', 'day'], ['#ffd76a', '#f5a30b', 'bars'], ['#c79bff', '#7c3aed', 'note'], ['#ff7eb0', '#e11d62', 'heart'], ['#67e0ea', '#0891b2', 'shot'], ['#9aa3b2', '#4b5563', 'dial']];
+function dockIcon(x, X, Y, n, [a, b, kind]) {
+  const g = x.createLinearGradient(0, Y, 0, Y + n); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; rr(x, X, Y, n, n, n * 0.235); x.fill();
+  x.save(); x.translate(X + n / 2, Y + n / 2); x.scale(n / 48, n / 48); x.fillStyle = x.strokeStyle = '#ffffff'; x.lineWidth = 3.4; x.lineCap = x.lineJoin = 'round'; x.beginPath();
+  if (kind === 'wave') { [-9, 0, 9].forEach((y) => { x.moveTo(-13, y); x.quadraticCurveTo(-6.5, y - 7, 0, y); x.quadraticCurveTo(6.5, y + 7, 13, y); }); x.stroke(); }
+  if (kind === 'ring') { x.arc(0, 0, 12, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 4, 0, 7); x.fill(); }
+  if (kind === 'talk') { x.ellipse(0, -1, 14, 11, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(-9, 5); x.lineTo(-12, 14); x.lineTo(0, 8); x.fill(); }
+  if (kind === 'day') { x.fillStyle = '#ef4444'; x.font = FONT(700, 9); x.textAlign = 'center'; x.fillText('WED', 0, -9); x.fillStyle = '#1f2328'; x.font = FONT(400, 25); x.fillText('30', 0, 15); }
+  if (kind === 'bars') { [[-12, 6], [-4, 12], [4, 18], [12, 24]].forEach(([u, h]) => { x.moveTo(u, 12); x.lineTo(u, 12 - h); }); x.lineWidth = 5; x.stroke(); }
+  if (kind === 'note') { x.moveTo(-6, 9); x.lineTo(-6, -11); x.lineTo(10, -14); x.lineTo(10, 6); x.stroke(); x.beginPath(); x.arc(-9.5, 9.5, 4.4, 0, 7); x.arc(6.5, 6.5, 4.4, 0, 7); x.fill(); }
+  if (kind === 'heart') { x.moveTo(0, 13); x.bezierCurveTo(-20, 0, -12, -15, 0, -6); x.bezierCurveTo(12, -15, 20, 0, 0, 13); x.fill(); }
+  if (kind === 'shot') { rr(x, -14, -9, 28, 20, 5); x.stroke(); x.beginPath(); x.arc(0, 1, 5, 0, 7); x.stroke(); }
+  if (kind === 'dial') { x.arc(0, 0, 8, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4; x.beginPath(); x.moveTo(Math.cos(q) * 11.5, Math.sin(q) * 11.5); x.lineTo(Math.cos(q) * 14.5, Math.sin(q) * 14.5); x.stroke(); } }
+  x.restore();
+}
+function drawDeck(w, h, s, bar, d) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), dark = d.deckDark, W = w / s, H = h / s, dockH = 66; x.scale(s, s); let win = [0, 0, 1, 1];
+  const ink = dark ? 'rgba(255,255,255,.92)' : 'rgba(20,22,28,.9)';
+  if (d.browser) {
+    // a calm wallpaper, so the window is what you look at
+    const base = x.createLinearGradient(0, 0, W * 0.4, H); (dark ? ['#1b2140', '#141626', '#0c0d14'] : ['#cfe0f7', '#dfe3f6', '#f3e3df']).forEach((q, i) => base.addColorStop(i / 2, q)); x.fillStyle = base; x.fillRect(0, 0, W, H);
+    (dark ? [[0.15, 0.95, 0.6, '#3b2f7a', 0.75], [0.9, 0.1, 0.55, '#0f4c67', 0.7], [0.75, 0.9, 0.45, '#7a2f55', 0.5]] : [[0.1, 0.95, 0.6, '#9db9f2', 0.85], [0.95, 0.15, 0.5, '#b9a7ef', 0.6], [0.8, 0.95, 0.5, '#ffc4a3', 0.75]]).forEach(([u, v, r, col, a]) => { const g = x.createRadialGradient(u * W, v * H, 0, u * W, v * H, r * W); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+    const top = (d.menuBar ? bar : 0), bot = d.dock ? dockH + 12 : 0, k = clamp(d.winSize, 0.5, 1), m = 14 * (k < 0.995 ? 1 : 0), aw = W, ah = H - top - bot, ww = Math.min(aw * k, aw - 2 * m), hh = Math.min(ah * k, ah - 2 * m), wx = (aw - ww) / 2, wy = top + (ah - hh) / 2, r = k < 0.995 ? 12 : 0, tb = 46;
+    x.save(); x.shadowColor = `rgba(8,10,24,${dark ? 0.62 : 0.34})`; x.shadowBlur = 46 * s; x.shadowOffsetY = 18 * s; x.fillStyle = dark ? '#2a2c33' : '#ffffff'; rr(x, wx, wy, ww, hh, r); x.fill(); x.restore();
+    x.save(); rr(x, wx, wy, ww, hh, r); x.clip(); const g = x.createLinearGradient(0, wy, 0, wy + tb); g.addColorStop(0, dark ? '#383b44' : '#f9f9fb'); g.addColorStop(1, dark ? '#31343c' : '#f1f1f4'); x.fillStyle = g; x.fillRect(wx, wy, ww, tb); x.fillStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(20,22,30,.12)'; x.fillRect(wx, wy + tb - 0.5, ww, 0.5);
+    ['#ff6159', '#ffbf2f', '#29c941'].forEach((q, i) => { x.fillStyle = q; x.beginPath(); x.arc(wx + 22 + i * 20, wy + tb / 2, 6, 0, 7); x.fill(); });
+    x.strokeStyle = dark ? 'rgba(255,255,255,.62)' : 'rgba(30,33,42,.6)'; x.lineWidth = 1.6; x.lineCap = x.lineJoin = 'round'; const cy = wy + tb / 2, line = (...p) => { x.beginPath(); p.forEach(([u, v], i) => (i ? x.lineTo(u, v) : x.moveTo(u, v))); x.stroke(); };
+    line([wx + 104, cy - 5.5], [wx + 98.5, cy], [wx + 104, cy + 5.5]); x.globalAlpha = 0.45; line([wx + 126, cy - 5.5], [wx + 131.5, cy], [wx + 126, cy + 5.5]); x.globalAlpha = 1;
+    const R = wx + ww; line([R - 28, cy - 6], [R - 28, cy + 6]); line([R - 34, cy], [R - 22, cy]); line([R - 62, cy - 1.5], [R - 62, cy + 6.5], [R - 50, cy + 6.5], [R - 50, cy - 1.5]); line([R - 56, cy + 2], [R - 56, cy - 7.5]); line([R - 59, cy - 4.5], [R - 56, cy - 7.5], [R - 53, cy - 4.5]);
+    const pw = Math.min(ww * 0.46, 520), px = wx + (ww - pw) / 2; x.fillStyle = dark ? 'rgba(0,0,0,.3)' : 'rgba(28,32,44,.075)'; rr(x, px, cy - 14, pw, 28, 9); x.fill();
+    x.font = FONT(450, 13); x.textAlign = 'left'; x.textBaseline = 'middle'; let label = (d.address || '').trim(); while (label.length > 4 && x.measureText(label).width > pw - 60) label = label.slice(0, -2).replace(/…?$/, '') + '…';
+    const tw = x.measureText(label).width, tx = px + (pw - tw) / 2 + 7; x.fillStyle = ink; x.fillText(label, tx, cy + 0.5); x.globalAlpha = 0.55; rr(x, tx - 15, cy - 1.5, 8.5, 6.5, 1.6); x.fill(); x.lineWidth = 1.2; x.strokeStyle = ink; x.beginPath(); x.arc(tx - 10.75, cy - 2, 2.6, Math.PI, 0); x.stroke(); x.globalAlpha = 1;
+    x.restore();
+    // the page: a hole in the sheet
+    x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath(); const y0 = wy + tb, y1 = wy + hh; x.moveTo(wx, y0); x.lineTo(wx + ww, y0); x.lineTo(wx + ww, y1 - r); x.arcTo(wx + ww, y1, wx + ww - r, y1, r); x.lineTo(wx + r, y1); x.arcTo(wx, y1, wx, y1 - r, r); x.closePath(); x.fill(); x.restore();
+    win = [wx / W, 1 - y1 / H, ww / W, (hh - tb) / H];
+  }
+  if (d.menuBar) {
+    if (!d.browser) win = [0, 0, 1, 1 - bar / H];
+    x.fillStyle = d.browser ? (dark ? 'rgba(10,12,20,.28)' : 'rgba(255,255,255,.34)') : dark ? '#16181f' : '#f4f5f8'; x.fillRect(0, 0, W, bar);
+    const y = bar / 2 + 0.5; x.fillStyle = ink; x.strokeStyle = ink; x.textBaseline = 'middle'; x.textAlign = 'left'; x.lineWidth = 1.5; x.beginPath(); x.arc(24, y, 5.6, 0, 7); x.stroke(); x.beginPath(); x.arc(24, y, 2, 0, 7); x.fill();
+    let u = 44; ['Studio', 'File', 'Edit', 'View', 'Window', 'Help'].forEach((t, i) => { x.font = FONT(i ? 450 : 700, 13); x.fillText(t, u, y); u += x.measureText(t).width + 20; });
+    x.textAlign = 'right'; x.font = FONT(500, 13); x.fillText('Wed 30 Dec  9:41', W - 18, y); let q = W - 18 - x.measureText('Wed 30 Dec  9:41').width - 40;
+    x.globalAlpha = 0.5; x.lineWidth = 1; rr(x, q, y - 5.5, 22, 11, 3.2); x.stroke(); x.globalAlpha = 1; rr(x, q + 2, y - 3.5, 15, 7, 1.6); x.fill(); x.globalAlpha = 0.5; rr(x, q + 23.2, y - 2, 1.6, 4, 0.8); x.fill(); x.globalAlpha = 1;
+    q -= 26; x.lineWidth = 1.7; x.lineCap = 'round'; [9, 5.6].forEach((r) => { x.beginPath(); x.arc(q + 8, y + 5, r, -Math.PI * 0.76, -Math.PI * 0.24); x.stroke(); }); x.beginPath(); x.arc(q + 8, y + 3.6, 1.6, 0, 7); x.fill();
+    q -= 28; x.lineWidth = 1.6; x.beginPath(); x.arc(q + 8, y - 1, 4.6, 0, 7); x.moveTo(q + 11.4, y + 2.6); x.lineTo(q + 14.6, y + 5.8); x.stroke();
+  }
+  if (d.dock) {
+    const n = 46, gap = 9, p = 9, all = DOCK_APPS.length, dw = all * n + (all - 1) * gap + 2 * p + 20 + n, dx = (W - dw) / 2, dy = H - dockH - 6;
+    x.save(); x.shadowColor = 'rgba(8,10,24,.28)'; x.shadowBlur = 22 * s; x.shadowOffsetY = 5 * s; x.fillStyle = dark ? 'rgba(48,51,62,.82)' : 'rgba(250,251,254,.74)'; rr(x, dx, dy, dw, n + 2 * p, 19); x.fill(); x.restore();
+    x.strokeStyle = dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.85)'; x.lineWidth = 1; rr(x, dx + 0.5, dy + 0.5, dw - 1, n + 2 * p - 1, 18.5); x.stroke();
+    DOCK_APPS.forEach((q, i) => dockIcon(x, dx + p + i * (n + gap), dy + p, n, q)); const z = dx + dw - p - n; x.fillStyle = dark ? 'rgba(255,255,255,.2)' : 'rgba(20,24,34,.18)'; x.fillRect(z - 12, dy + 13, 1, n - 8);
+    // a wastebasket
+    x.fillStyle = dark ? 'rgba(255,255,255,.4)' : 'rgba(120,128,142,.42)'; x.beginPath(); x.moveTo(z + 9, dy + p + 9); x.lineTo(z + n - 9, dy + p + 9); x.lineTo(z + n - 13, dy + p + n - 5); x.lineTo(z + 13, dy + p + n - 5); x.closePath(); x.fill(); x.fillStyle = dark ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.9)'; rr(x, z + 7, dy + p + 6, n - 14, 4.5, 2.2); x.fill();
+  }
+  return { c, win };
+}
+// lays the desktop on the current device's screen and says which part of the screen the picture fills: [left, bottom, width, height]
+const FULL = [0, 0, 1, 1];
+function syncDeck() {
+  const d = state.device, U = inst.mats.screen.userData.px, on = !!U && hasDeck(inst.type) && (d.menuBar || d.dock || d.browser); if (U) U.uDeck.value = on ? 1 : 0; if (!on) return FULL;
+  const k = [d.menuBar, d.dock, d.browser, d.browser ? d.address : '', d.deckDark, d.browser ? d.winSize : 0].join('|');
+  if (inst.deckKey !== k) {
+    inst.deckKey = k; const res = DEVICES[inst.type].res, w = Math.min(res[0], 3840, MAX_TEX), h = Math.round(w * inst.sh / inst.sw), s = w / (inst.type === 'display' ? 2240 : res[0] / 2), L = inst.notchMM, bar = L ? L / inst.sh * h / s + 2 : 26, o = drawDeck(w, h, s, bar, d);
+    if (inst.deckTex) inst.deckTex.dispose(); const t = inst.deckTex = makeTex(o.c, false); t.premultiplyAlpha = true; inst.deckWin = o.win; U.tDeck.value = t;
+  }
+  return inst.deckWin;
+}
+
 const mediaStore = new Map(); let mediaSeq = 0;
+const clips = () => ['screen', ...(pairOn() ? ['screen2'] : [])].map(curMedia).filter((m) => m && m.kind === 'video');   // the videos in the shot
 const curMedia = (k) => (state.media[k] ? mediaStore.get(state.media[k]) || null : null);
 function screenTexInfo() {
   const m = curMedia('screen');
@@ -3309,18 +3623,19 @@ function updateScreenTexture() {
   const { tex, iw, ih } = screenTexInfo(), mat = inst.mats.screen, d = state.device;
   if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true; }
   { const D = DEVICES[inst.type], r = D.res || [1600, Math.round(1600 * inst.sh / inst.sw)], l = inst.orientable && d.orient === 'landscape';
-    PIXU.uPix.value.set(l ? r[1] : r[0], l ? r[0] : r[1]); PIXU.uOled.value = D.os === 'ios' || D.os === 'android' || inst.type === 'watch' ? 1 : 0; PIXU.uPixOn.value = D.photo ? 0 : 1; }
+    [mat, inst.mats.cover].forEach((m) => { const U = m.userData.px; if (!U) return; U.uPix.value.set(l ? r[1] : r[0], l ? r[0] : r[1]); U.uOled.value = D.os === 'ios' || D.os === 'android' || inst.type === 'watch' ? 1 : 0; U.uPixOn.value = D.photo ? 0 : 1; }); }
   const land = inst.orientable && d.orient === 'landscape';
   if (inst.uvLand !== land) { setUV(inst.screen.geometry, land); inst.uvLand = land; }
   // crop is in percent of the source; the remaining region is then fitted to the screen
   const cl = d.cropL / 100, cr = d.cropR / 100, ct = d.cropT / 100, cb = d.cropB / 100;
   const cw = Math.max(0.05, 1 - cl - cr), ch = Math.max(0.05, 1 - ct - cb);
-  const sa = land ? inst.sh / inst.sw : inst.sw / inst.sh, ia = (iw * cw) / (ih * ch);
+  const win = syncDeck(), sa = (land ? inst.sh / inst.sw : inst.sw / inst.sh) * win[2] / win[3], ia = (iw * cw) / (ih * ch);
   if (d.fit === 'stretch') { tex.repeat.set(cw, ch); tex.offset.set(cl, cb); }
   else {
     let rx = 1, ry = 1; if (ia > sa) rx = sa / ia; else ry = ia / sa;
     tex.repeat.set(cw * rx, ch * ry); tex.offset.set(cl + cw * (1 - rx) * d.mediaX, cb + ch * (1 - ry) * (1 - d.scroll));
   }
+  if (win[2] < 1 || win[3] < 1) { tex.repeat.x /= win[2]; tex.repeat.y /= win[3]; tex.offset.x -= win[0] * tex.repeat.x; tex.offset.y -= win[1] * tex.repeat.y; }
   mat.color.setScalar(d.bright * lidWake());
   if (inst.fold) {
     // the outer screen shows the same picture, or, with the sample screens, the phone-sized version of the app
@@ -3349,12 +3664,14 @@ function updateDeviceTransform() {
   deviceRoot.rotation.set(d.rotX * deg, d.rotY * deg, d.rotZ * deg, 'XYZ');
   deviceRoot.scale.setScalar(d.scale);
   orient.rotation.z = inst.orientable && d.orient === 'landscape' ? -Math.PI / 2 : 0;
+  placePair();
   if (inst.lid) inst.lid.rotation.x = (90 - d.lid) * deg;
   if (inst.fold) inst.fold(d.fold);
   if (inst.glare) { inst.glare.visible = d.glare > 0.001; inst.mats.glare.envMapIntensity = d.glare * 3; }
   deviceRoot.updateMatrixWorld(true);
-  box3.makeEmpty(); inst.hulls.forEach((m) => { tmpBox.setFromObject(m, true); box3.union(tmpBox); });
-  floor.position.y = box3.min.y - 0.004;
+  box3.makeEmpty(); inst.hulls.concat(pairInst ? pairInst.hulls : []).forEach((m) => { tmpBox.setFromObject(m, true); box3.union(tmpBox); });
+  // a table follows the device; a desk in a room stays put, and a raised device hovers over it
+  floor.position.y = box3.min.y - 0.004 - (state.surface.type === 'desk' ? d.posY : 0);
   box3.getCenter(center);
 }
 
@@ -3389,10 +3706,22 @@ function updateLights() {
   fill.position.copy(center).add(new T.Vector3(-dir.x, 0.25, -dir.z * 0.4).multiplyScalar(10)); fill.target.position.copy(center);
   fill.intensity = L.keyInt * 0.2; fill.color.set(P.sky);
   floorMat.uniforms.opacity.value = L.shadow; floorMat.uniforms.conOn.value = L.contact ? 1 : 0; floor.visible = on || surfaceOn(); updateSurface();
-  Object.entries(inst.mats).forEach(([k, m]) => { if (k !== 'glare' && m.envMapIntensity !== undefined) m.envMapIntensity = L.env; });
+  [inst, pairInst].forEach((it) => it && Object.entries(it.mats).forEach(([k, m]) => { if (k !== 'glare' && m.envMapIntensity !== undefined) m.envMapIntensity = L.env; }));
 }
 
-const BG_MODES = { solid: 0, linear: 1, radial: 2, image: 3, transparent: 4 };
+const BG_MODES = { solid: 0, linear: 1, radial: 2, image: 3, transparent: 4, motion: 5 };
+const MOVES = { silk: 'Silk', drift: 'Drift', aurora: 'Aurora', waves: 'Waves', dots: 'Dots', rays: 'Light rays', ripples: 'Ripples', water: 'Water' };
+// from one colour: the sheet it moves over, two neighbours on the colour wheel and a bright one
+function movePalette(m) {
+  const c = hexRGB(m.color), t = new T.Color(c.x, c.y, c.z), h = t.getHSL({}), at = (dh, s, l) => { const q = new T.Color().setHSL(((h.h + dh) % 1 + 1) % 1, clamp(s, 0, 1), clamp(l, 0, 1)); return new T.Vector3(q.r, q.g, q.b); };
+  return m.dark ? [at(0.03, h.s * 0.55, 0.055), at(0, h.s, Math.max(h.l, 0.5)), at(0.11, h.s * 0.95, 0.46), at(-0.09, h.s, 0.72)] : [at(0.02, h.s * 0.5, 0.955), at(0, h.s * 0.95, Math.min(Math.max(h.l, 0.66), 0.8)), at(0.1, h.s * 0.85, 0.8), at(-0.12, h.s * 0.95, 0.83)];
+}
+let moveClock = 0;
+function setMove(m, clock = moveClock) {
+  const U = finalMat.uniforms, D = Math.max(state.tl.duration, 0.5); U.mvKind.value = Math.max(0, Object.keys(MOVES).indexOf(m.kind)); U.mvDark.value = m.dark ? 1 : 0; U.mvAmt.value = m.amount;
+  // how far the loop reaches and how many whole turns it makes give the speed you set, whatever the length
+  U.mvLoop.value = 0.045 * m.speed * D; U.mvN.value = m.speed < 0.02 ? 0 : Math.max(1, Math.round(m.speed * D / 6)); U.mvTurn.value = clock / D * Math.PI * 2; movePalette(m).forEach((v, i) => U['mv' + 'ABCD'[i]].value.copy(v));
+}
 function updateBg() {
   const b = state.bg, U = finalMat.uniforms;
   let img = null;
@@ -3401,19 +3730,20 @@ function updateBg() {
   let mode = b.mode === 'preset' ? 3 : (BG_MODES[b.mode] ?? 1); if (mode === 3 && !img) mode = 0;
   U.bgMode.value = mode; U.bg1.value.copy(hexRGB(b.c1)); U.bg2.value.copy(hexRGB(b.c2)); U.bgAngle.value = b.angle; U.bgDim.value = b.dim;
   if (img) { U.tBgImg.value = img.tex; U.bgAspect.value = img.w / img.h; } else U.tBgImg.value = blankTex;
+  if (mode === 5) setMove(b.move);
   $('#frame').classList.toggle('transparent', mode === 4);
 }
 
 function applyState() {
   const d = state.device;
   if (!DEVICES[d.type]) d.type = 'phone';
-  if (!DEVICES[d.type].finishes.includes(d.finish)) d.finish = DEVICES[d.type].finishes[0];
+  if (!DEVICES[d.type].finishes.includes(d.finish) && !(d.finish === 'custom' && canPaint(d.type))) d.finish = DEVICES[d.type].finishes[0];
   if (d.type === 'card') syncCard();
   if (!inst || inst.type !== d.type) switchDevice(d.type);
-  if (applied.finish !== d.finish + inst.type) { applyFinish(); applied.finish = d.finish + inst.type; }
+  { const k = d.finish + inst.type + (d.finish === 'custom' ? d.color : ''); if (applied.finish !== k) { applyFinish(); applied.finish = k; } }
   { const D = DEVICES[inst.type]; GRAIN.metal.value = (+d.grain || 0) * (D.satin ? 1 : 0.4); GRAIN.glass.value = (+d.grain || 0) * (D.matteBack || D.satin ? 1 : 0.5); }
   syncPhoto();
-  updateScreenTexture(); updateDeviceTransform(); updateCamera(); buildEnv(); updateLights(); updateBg();
+  updateScreenTexture(); syncPair(); updateDeviceTransform(); updateCamera(); buildEnv(); updateLights(); updateBg();
   renderer.shadowMap.needsUpdate = true;
   dirty = true;
 }
@@ -3428,12 +3758,14 @@ function autoFocus() {
   const mid = viewDepth(center); if (state.camera.zoom < 1.8) return mid;
   let s = 0, n = 0; [[0, 0], [0.16, 0], [-0.16, 0], [0, 0.2], [0, -0.2]].forEach(([x, y], i) => {
     if (i && n && i > 2) return; afRay.setFromCamera(afN.set(x, y), camera);
-    const h = afRay.intersectObject(inst.model, true).find((q) => !q.object.userData.shade); if (h) { s += viewDepth(h.point); n++; }
+    const h = afRay.intersectObject(deviceRoot, true).find((q) => !q.object.userData.shade); if (h) { s += viewDepth(h.point); n++; }
   });
   const k = clamp((state.camera.zoom - 1.8) / 1.2, 0, 1); return n ? mid + (s / n - mid) * k : mid;
 }
 function renderFrame(target = null, again = false) {
   const w = RT.scene.width, h = RT.scene.height, scale = h / 1080, L = state.lens, F = state.fx;
+  if (state.bg.mode === 'motion') setMove(state.bg.move);
+  if (roomOn()) glassMat.uniforms.turn.value = (moveClock / Math.max(state.tl.duration, 0.5)) % 1;
   { const U = finalMat.uniforms; U.res.value.set(w, h); U.aspect.value = w / h; U.bgBlur.value = state.bg.blur * scale; }
   const real = floor.visible && floor.material === surfMat;
   if (!again) { screenLight(); floorShadow(); } if (real) mirrorPass(w, h);
@@ -3648,7 +3980,7 @@ function edit(p, v) {
 function applyDevicePose() {
   const P = DEVICES[state.device.type].pose;
   Object.assign(state.device, { rotX: P.rotX, rotY: P.rotY, rotZ: P.rotZ, posX: 0, posY: 0 });
-  if (!DEVICES[state.device.type].finishes.includes(state.device.finish)) state.device.finish = DEVICES[state.device.type].finishes[0];
+  if (!DEVICES[state.device.type].finishes.includes(state.device.finish) && !(state.device.finish === 'custom' && canPaint(state.device.type))) state.device.finish = DEVICES[state.device.type].finishes[0];
   Object.assign(state.camera, { pitch: P.pitch, yaw: P.yaw, roll: 0, panX: 0, panY: 0 });
   if (!DEVICES[state.device.type].orientable) state.device.orient = 'portrait';
   if (P.fold != null) state.device.fold = P.fold;
@@ -3810,7 +4142,7 @@ function selectCtl(parent, p, label, opts, o = {}) {
   const row = el('div', o.stack ? 'row' : 'row inline pill'), id = 'c' + (++uid);
   const lab = el('label', 'lbl', label); lab.htmlFor = id;
   const s = el('select', o.stack ? 'wide' : null); s.id = id; opts.forEach(([v, t]) => { const op = el('option', null, t); op.value = v; s.appendChild(op); });
-  s.addEventListener('change', () => { edit(p, o.num ? +s.value : s.value); commit(); });
+  s.addEventListener('change', () => { edit(p, o.num ? +s.value : s.value); if (o.after) o.after(); commit(); });
   row.append(lab, s); parent.appendChild(row);
   ctrls.push({ el: row, when: o.when, sync() { s.value = String(getPath(state, p)); } });
 }
@@ -3823,6 +4155,11 @@ function colorCtl(parent, p, label, o = {}) {
   t.addEventListener('change', () => { if (/^#?[0-9a-f]{6}$/i.test(t.value)) { edit(p, '#' + t.value.replace('#', '').toLowerCase()); commit(); } else t.value = getPath(state, p); });
   wrap.append(c, t); row.append(lab, wrap); parent.appendChild(row);
   ctrls.push({ el: row, when: o.when, sync() { const v = getPath(state, p); c.value = v; if (document.activeElement !== t) t.value = v; } });
+}
+function textCtl(parent, p, label, o = {}) {
+  const row = el('div', 'row inline pill'), id = 'c' + (++uid), lab = el('label', 'lbl', label), t = el('input', 'textin'); lab.htmlFor = t.id = id; t.type = 'text'; t.maxLength = 80; t.spellcheck = false; t.autocomplete = 'off';
+  t.addEventListener('input', () => edit(p, t.value)); t.addEventListener('change', () => commit()); row.append(lab, t); parent.appendChild(row);
+  ctrls.push({ el: row, when: o.when, sync() { if (document.activeElement !== t) t.value = getPath(state, p) || ''; } });
 }
 function toggleCtl(parent, p, label, o = {}) {
   const row = el('div', 'row inline pill');
@@ -3912,8 +4249,12 @@ function lookBall(P) {
   });
 }
 function surfacePic(k) {
-  if (k === 'marble' || k === 'stone') {
-    const n = 112, rt = new T.WebGLRenderTarget(n, n, { depthBuffer: false, stencilBuffer: false }), a = new Uint8Array(n * n * 4); stoneMat.uniforms.kind.value = k === 'marble' ? 0 : 1; pass(stoneMat, rt);
+  if (k === 'desk') return paint(112, (x, n) => {
+    const g = x.createLinearGradient(0, 8, 0, 76); g.addColorStop(0, '#5f7fb8'); g.addColorStop(0.55, '#f0b08a'); g.addColorStop(1, '#ffd9a0'); x.fillStyle = '#e9e2d8'; x.fillRect(0, 0, n, n); x.fillStyle = g; x.fillRect(12, 8, 88, 66); x.fillStyle = '#fbf8f3'; x.fillRect(53, 8, 6, 66); x.fillRect(12, 32, 88, 4);
+    const w = x.createLinearGradient(0, 78, 0, n); w.addColorStop(0, '#8a5f40'); w.addColorStop(1, '#5d3d28'); x.fillStyle = w; x.fillRect(0, 78, n, n - 78); x.fillStyle = '#23252b'; rr(x, 34, 44, 44, 30, 3); x.fill(); x.fillStyle = '#ffffff'; rr(x, 36, 46, 40, 26, 2); x.fill(); x.fillStyle = '#3a3d45'; rr(x, 28, 74, 56, 5, 2); x.fill();
+  });
+  if (k === 'marble' || k === 'stone' || k === 'walnut') {
+    const n = 112, rt = new T.WebGLRenderTarget(n, n, { depthBuffer: false, stencilBuffer: false }), a = new Uint8Array(n * n * 4); stoneMat.uniforms.kind.value = { marble: 0, walnut: 2 }[k] ?? 1; pass(stoneMat, rt);
     renderer.readRenderTargetPixels(rt, 0, 0, n, n, a); renderer.setRenderTarget(null); rt.dispose(); for (let i = 3; i < a.length; i += 4) a[i] = 255;
     return paint(n, (x) => x.putImageData(new ImageData(new Uint8ClampedArray(a), n, n), 0, 0));
   }
@@ -3936,7 +4277,11 @@ function pad(parent, px, py, xr, yr, label, note) {
   ctrls.push({ el: d, sync() { const u = clamp((getPath(state, px) - xr[0]) / (xr[1] - xr[0]), 0, 1), v = clamp((yr[1] - getPath(state, py)) / (yr[1] - yr[0]), 0, 1); k.style.left = `calc(12px + (100% - 24px) * ${u.toFixed(4)})`; k.style.top = `calc(12px + (100% - 24px) * ${v.toFixed(4)})`; d.setAttribute('aria-valuetext', `${Math.round(getPath(state, px))}° round, ${Math.round(getPath(state, py))}° high`); } });
 }
 const surfaceNow = () => (state.surface.type !== 'none' ? state.surface.type : state.light.floor ? 'shadow' : 'none');
-function setSurface(k) { state.light.floor = k !== 'none'; state.surface.type = SURFACES[k].rough !== undefined ? k : 'none'; applyState(); syncControls(); commit(); }
+function setSurface(k) { state.light.floor = k !== 'none'; state.surface.type = SURFACES[k].rough !== undefined ? k : 'none';
+  if (k === 'desk') deskLight(); else if ((LIGHTS[state.light.preset] || {}).hidden) lookOf('soft'); applyState(); syncControls(); commit(); }
+function lookOf(k) { const L = LIGHTS[k]; Object.assign(state.light, { preset: k, keyAz: L.key.az, keyEl: L.key.el, keyInt: L.key.int, keyColor: L.key.color }); }
+const TIMES = [['day', 'Sunny day'], ['gold', 'Golden hour'], ['night', 'Rainy night']], deskLook = (t) => ({ day: 'deskDay', gold: 'deskGold', night: 'deskNight' }[t] || 'deskDay');
+function deskLight() { lookOf(deskLook(state.surface.time)); state.light.floor = true; if (state.surface.time === 'night' && !exporting) setPlaying(true); }
 
 function buildMedia() {
   const row = el('div', 'mrow'), pick = el('button', 'mpick'), th = el('span', 'mthumb'), cv = el('canvas'), tx = el('span', 'mtext'); $('#mediaCard').appendChild(row);
@@ -3987,7 +4332,7 @@ function buildInspector() {
       Object.assign(st.device, { type: k, finish: DEVICES[k].finishes[0], rotX: Q.rotX, rotY: Q.rotY - 8, rotZ: Q.rotZ, posX: 0, posY: 0, scale: 1, orient: 'portrait', lid: 112, sample: 'app' });
       Object.assign(st.camera, { yaw: 0, pitch: Q.pitch, roll: 0, zoom: 1.12, panX: 0, panY: 0, fov: 30 });
       st.bg = Object.assign(st.bg, { mode: 'solid', c1: '#ededef', blur: 0, dim: 0 }); st.surface.type = 'none'; st.lens.mode = 'none'; st.fx.list = [{ type: 'colour', on: true }];
-      Object.assign(st.light, { preset: 'studio', env: 1, floor: false, keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6' }); st.shots = []; st.tl.tracks = {}; return st;
+      Object.assign(st.light, { preset: 'studio', env: 1, floor: false, keyAz: 35, keyEl: 42, keyInt: 1.7, keyColor: '#fff3e6' }); st.pair.on = false; st.shots = []; st.tl.tracks = {}; return st;
     }]);
     await renderThumbs(jobs, 180, 160, (k, u) => { devThumbs[k] = u; const it = devItems.find(([d]) => d === k); if (it) it[1].querySelector('.dthumb').innerHTML = `<img alt="" src="${u}">`; }); syncControls();
   });
@@ -3998,9 +4343,12 @@ function buildInspector() {
   const fins = el('div', 'fins'); s.appendChild(fins); fins.style.margin = '10px 0 4px'; let finKey = '';
   ctrls.push({ el: fins, when: () => !isPhoto(), sync() {
     const list = DEVICES[type()].finishes;
-    if (finKey !== type()) { finKey = type(); fins.innerHTML = ''; list.forEach((k) => { const F = FINISHES[k], b = el('button', 'fin'); b.type = 'button'; b.dataset.f = k; b.title = F.label; b.setAttribute('aria-label', F.label); b.style.background = `linear-gradient(135deg, ${F.back} 0 50%, ${F.frame} 50% 100%)`; b.addEventListener('click', () => { edit('device.finish', k); commit(); }); fins.appendChild(b); }); fins.appendChild(el('span', 'finname')); }
-    fins.querySelectorAll('.fin').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === state.device.finish))); fins.lastChild.textContent = FINISHES[state.device.finish].label;
+    if (finKey !== type()) { finKey = type(); fins.innerHTML = ''; list.forEach((k) => { const F = FINISHES[k], b = el('button', 'fin'); b.type = 'button'; b.dataset.f = k; b.title = F.label; b.setAttribute('aria-label', F.label); b.style.background = `linear-gradient(135deg, ${F.back} 0 50%, ${F.frame} 50% 100%)`; b.addEventListener('click', () => { edit('device.finish', k); commit(); }); fins.appendChild(b); });
+      if (canPaint(type())) { const b = el('button', 'fin any'); b.type = 'button'; b.dataset.f = 'custom'; b.title = 'Any colour'; b.setAttribute('aria-label', 'Any colour'); b.addEventListener('click', () => { edit('device.finish', 'custom'); commit(); }); fins.appendChild(b); }
+      fins.appendChild(el('span', 'finname')); }
+    fins.querySelectorAll('.fin').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === state.device.finish))); fins.lastChild.textContent = finishOf().label;
   } });
+  colorCtl(s, 'device.color', 'Metal colour', { when: () => state.device.finish === 'custom' });
   slider(s, 'device.lid', 'Lid', 0, 135, 1, { unit: '°', when: () => !!DEVICES[type()].lidded });
   slider(s, 'device.fold', 'Open', 0, 180, 1, { unit: '°', when: () => !!DEVICES[type()].fold });
   slider(s, 'device.radius', 'Corners', 0, 0.5, 0.005, { when: () => type() === 'card' });
@@ -4027,6 +4375,25 @@ function buildInspector() {
   { const row = el('div', 'rotrow'), fs = el('div', 'afields'); s.appendChild(row); rotBall(row); row.appendChild(fs); ['X', 'Y', 'Z'].forEach((k) => angleField(fs, 'device.rot' + k, k.toLowerCase())); row.style.marginBottom = '6px'; }
   slider(s, 'camera.zoom', 'Zoom', 0.2, 12, 0.01, { unit: '×', log: true, max: ZOOM_MAX });
 
+  const deck = () => hasDeck(type()), D0 = () => state.device; s = sec(P, null); cap(s, 'On the screen'); ctrls.push({ el: s, when: () => isGL2 && deck(), sync() {} });
+  toggleCtl(s, 'device.browser', 'Browser window'); textCtl(s, 'device.address', 'Address', { when: () => D0().browser }); slider(s, 'device.winSize', 'Window size', 0.5, 1, 0.01, { when: () => D0().browser });
+  toggleCtl(s, 'device.menuBar', 'Menu bar'); toggleCtl(s, 'device.dock', 'Dock');
+  seg(s, 'device.deckDark', null, [[false, 'Light'], [true, 'Dark']], { when: () => D0().browser || D0().menuBar || D0().dock });
+
+  const two = () => state.pair, isTwo = () => state.pair.on, D2 = () => DEVICES[state.pair.type]; s = sec(P, null); ctrls.push({ el: s, when: () => isGL2 && !isPhoto(), sync() {} });
+  cap(s, 'Second device', 'Remove', dropPair, isTwo);
+  { const b = btn(s, 'Add a second device', addPair, 'ghost wide'); ctrls.push({ el: b, when: () => !isTwo(), sync() {} }); }
+  selectCtl(s, 'pair.type', 'Device', PAIRABLE.map((k) => [k, DEVICES[k].label]), { when: isTwo, after: () => { seatPair(); applyState(); syncControls(); } });
+  { const pin2 = document.createElement('input'); pin2.id = 'fileMedia2'; pin2.type = 'file'; pin2.accept = 'image/*,video/*'; pin2.hidden = true; document.body.appendChild(pin2); pin2.addEventListener('change', () => { loadFile(pin2.files[0], 'screen2'); pin2.value = ''; });
+    const row = el('div', 'fins two'), pick = btn(row, 'Its screen…', () => pin2.click(), 'ghost sm'); s.appendChild(row); let key = '';
+    ctrls.push({ el: row, when: isTwo, sync() {
+      const p = two(); if (key !== p.type) { key = p.type; row.querySelectorAll('.fin').forEach((b) => b.remove()); [...D2().finishes, ...(canPaint(p.type) ? ['custom'] : [])].forEach((k) => { const F = FINISHES[k], b = el('button', 'fin' + (F ? '' : ' any')); b.type = 'button'; b.dataset.f = k; b.title = F ? F.label : 'Any colour'; b.setAttribute('aria-label', 'Second device: ' + b.title); if (F) b.style.background = `linear-gradient(135deg, ${F.back} 0 50%, ${F.frame} 50% 100%)`; b.addEventListener('click', () => { edit('pair.finish', k); commit(); }); row.insertBefore(b, pick); }); }
+      row.querySelectorAll('.fin').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === p.finish))); const m = curMedia('screen2'); pick.textContent = m ? 'Change its screen…' : 'Its screen…'; } }); }
+  colorCtl(s, 'pair.color', 'Metal colour', { when: () => isTwo() && two().finish === 'custom' });
+  slider(s, 'pair.x', 'Sideways', -4, 4, 0.01, { when: isTwo }); slider(s, 'pair.z', 'Nearer', -4, 4, 0.01, { when: isTwo }); slider(s, 'pair.rotY', 'Turn', -180, 180, 0.5, { unit: '°', when: isTwo });
+  slider(s, 'pair.size', 'Size', 0.3, 3, 0.01, { unit: '×', log: true, when: isTwo }); slider(s, 'pair.lid', 'Lid', 0, 135, 1, { unit: '°', when: () => isTwo() && !!D2().lidded });
+  seg(s, 'pair.orient', null, [['portrait', 'Upright'], ['landscape', 'On its side']], { when: () => isTwo() && !!D2().orientable });
+
   P = more(P, 'device', 'camera, position, details');
   s = sec(P, null); cap(s, 'Camera');
   slider(s, 'camera.yaw', 'Orbit', -180, 180, 0.5, { unit: '°' }); slider(s, 'camera.pitch', 'Height', -89, 89, 0.5, { unit: '°' }); slider(s, 'camera.roll', 'Roll', -180, 180, 0.5, { unit: '°' });
@@ -4047,25 +4414,40 @@ function buildInspector() {
   const tNone = tile(bt, 'No backdrop (transparent)', null, () => setBg({ mode: 'transparent' })); tNone.firstChild.classList.add('none');
   const tCol = tile(bt, 'One colour', null, () => setBg({ mode: 'solid' })), tGrad = tile(bt, 'Two colours', null, () => setBg({ mode: state.bg.mode === 'radial' ? 'radial' : 'linear' }));
   const gk = el('details', 'menu tilemenu'); gk.innerHTML = '<summary class="tile" title="Photo" aria-label="Photo backdrop"><span class="tpic"></span></summary><div class="menu-pop galpop"></div>'; bt.appendChild(gk);
-  const gkSum = gk.firstChild, gkPic = gkSum.firstChild, gkPop = gk.lastChild; gk.addEventListener('menu:beforeopen', () => {
-    const r = gk.getBoundingClientRect(), W = Math.min(340, innerWidth - 16), p = $('.insp').getBoundingClientRect(), left = p.left - W - 10; gkPop.style.width = W + 'px';
-    gkPop.style.left = (left >= 8 ? left : Math.max(8, Math.min(r.left, innerWidth - W - 8))) + 'px'; gkPop.style.top = clamp(r.top - 40, 8, innerHeight * 0.24 - 8) + 'px';
+  const beside = (d, pop) => d.addEventListener('menu:beforeopen', () => {
+    const r = d.getBoundingClientRect(), W = Math.min(340, innerWidth - 16), p = $('.insp').getBoundingClientRect(), left = p.left - W - 10; pop.style.width = W + 'px';
+    pop.style.left = (left >= 8 ? left : Math.max(8, Math.min(r.left, innerWidth - W - 8))) + 'px'; pop.style.top = clamp(r.top - 40, 8, innerHeight * 0.24 - 8) + 'px';
   });
+  const gkSum = gk.firstChild, gkPic = gkSum.firstChild, gkPop = gk.lastChild; beside(gk, gkPop);
+  const mk5 = el('details', 'menu tilemenu'); mk5.innerHTML = '<summary class="tile" title="Moving" aria-label="Moving backdrop"><span class="tpic"></span></summary><div class="menu-pop galpop"></div>'; bt.appendChild(mk5);
+  const mvSum = mk5.firstChild, mvPic = mvSum.firstChild, mvPop = mk5.lastChild; beside(mk5, mvPop);
+  // a small still of a moving backdrop in the colour you have now
+  const movePic = (k, w, h) => {
+    const rt = new T.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false }), a = new Uint8Array(w * h * 4), U = finalMat.uniforms, was = [U.aspect.value, U.bgMode.value]; U.aspect.value = w / h; U.bgMode.value = 5; setMove(Object.assign({}, state.bg.move, { kind: k }), 1.4);
+    pass(bgMat, rt); renderer.readRenderTargetPixels(rt, 0, 0, w, h, a); renderer.setRenderTarget(null); rt.dispose(); [U.aspect.value, U.bgMode.value] = was; const c = el('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let i = 0; i < w * 4; i++) { const v = a[(h - 1 - y) * w * 4 + i]; im.data[y * w * 4 + i] = i % 4 === 3 ? 255 : 255 * Math.pow(v / 255, 1 / 2.2); } x.putImageData(im, 0, 0); return c;
+  };
+  const mvItems = Object.entries(MOVES).map(([k, label]) => { const b = el('button', 'galitem named', `<span></span>`); b.type = 'button'; b.appendChild(el('em', null, label)); b.addEventListener('click', () => { closeMenus(); state.bg.move.kind = k; setBg({ mode: 'motion' }); setPlaying(true); }); mvPop.appendChild(b); return [k, b]; });
+  mk5.addEventListener('menu:beforeopen', () => mvItems.forEach(([k, b]) => b.firstChild.replaceChildren(movePic(k, 240, 150))));
   const galItems = Object.entries(BG_GALLERY).map(([k, G]) => { const b = el('button', 'galitem'); b.type = 'button'; b.title = G.label; b.setAttribute('aria-label', G.label + ' backdrop'); b.appendChild(bgThumb('gallery', k, 240, 150)); b.addEventListener('click', () => { closeMenus(); setBg({ mode: 'image', gallery: k }); }); gkPop.appendChild(b); return [k, b]; });
   const upl = el('button', 'galitem upload', svg24('<path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/>') + '<span>Upload yours</span>'); upl.type = 'button'; upl.addEventListener('click', () => { closeMenus(); $('#fileBg').click(); }); gkPop.prepend(upl);
   const pkItems = Object.entries(BG_PRESETS).map(([k, B0]) => [k, tile(bt, B0.label, bgThumb('preset', k, 88, 88), () => setBg({ mode: 'preset', preset: k }))]);
-  let gkKey = '';
+  let gkKey = '', mvKey = '';
   ctrls.push({ el: bt, sync() {
-    const b = state.bg, press = (t, on) => t.setAttribute('aria-pressed', String(on)); press(tNone, b.mode === 'transparent'); press(tCol, b.mode === 'solid'); press(tGrad, b.mode === 'linear' || b.mode === 'radial'); press(gkSum, b.mode === 'image');
+    const b = state.bg, press = (t, on) => t.setAttribute('aria-pressed', String(on)); press(tNone, b.mode === 'transparent'); press(tCol, b.mode === 'solid'); press(tGrad, b.mode === 'linear' || b.mode === 'radial'); press(gkSum, b.mode === 'image'); press(mvSum, b.mode === 'motion'); mvItems.forEach(([k, t]) => t.setAttribute('aria-current', String(b.mode === 'motion' && b.move.kind === k)));
+    const mk = JSON.stringify([b.move.kind, b.move.dark, b.move.color, b.move.amount]); if (mk !== mvKey && !playing) { mvKey = mk; mvPic.replaceChildren(movePic(b.move.kind, 88, 88)); }
     tCol.firstChild.style.background = b.c1; tGrad.firstChild.style.background = b.mode === 'radial' ? `radial-gradient(${b.c1}, ${b.c2})` : `linear-gradient(${(180 - b.angle + 360) % 360}deg, ${b.c1}, ${b.c2})`;
     pkItems.forEach(([k, t]) => press(t, b.mode === 'preset' && b.preset === k)); galItems.forEach(([k, t]) => t.setAttribute('aria-current', String(b.mode === 'image' && b.gallery === k)));
     const m = b.gallery === 'upload' ? curMedia('bg') : null, g = m ? m.id : BG_GALLERY[b.gallery] ? b.gallery : 'sky'; if (g !== gkKey) { gkKey = g; gkPic.innerHTML = ''; if (m) { const i = new Image(); i.src = m.src; i.alt = ''; gkPic.appendChild(i); } else gkPic.appendChild(bgThumb('gallery', g, 88, 88)); }
   } });
   const isGrad = () => state.bg.mode === 'linear' || state.bg.mode === 'radial', hasImg = () => state.bg.mode === 'image' || state.bg.mode === 'preset';
   colorCtl(s, 'bg.c1', 'Colour', { when: () => state.bg.mode === 'solid' || isGrad() }); colorCtl(s, 'bg.c2', 'Second colour', { when: isGrad });
+  const isMove = () => state.bg.mode === 'motion'; colorCtl(s, 'bg.move.color', 'Colour', { when: isMove }); seg(s, 'bg.move.dark', null, [[false, 'Light'], [true, 'Dark']], { when: isMove }); slider(s, 'bg.move.speed', 'Speed', 0, 3, 0.05, { when: isMove }); slider(s, 'bg.move.amount', 'Strength', 0, 1, 0.01, { when: isMove });
   s = sec(P, null); cap(s, 'Surface');
   const st = el('div', 'tiles named'); s.appendChild(st); const surfT = Object.entries(SURFACES).filter(([k]) => isGL2 || SURFACES[k].rough === undefined).map(([k, S]) => [k, tile(st, S.label, surfacePic(k), () => setSurface(k), true)]);
   ctrls.push({ el: st, sync() { const n = surfaceNow(); surfT.forEach(([k, t]) => t.setAttribute('aria-pressed', String(k === n))); } }); st.style.marginBottom = '6px';
+  info(s, () => 'The desk stands at its own window, so the backdrop above is hidden behind it.', 'hint', () => surfaceNow() === 'desk');
+  seg(s, 'surface.time', null, TIMES, { when: () => surfaceNow() === 'desk', after: () => { deskLight(); applyState(); syncControls(); commit(); } });
   slider(s, 'light.shadow', 'Shadow', 0, 1, 0.01, { when: () => surfaceNow() !== 'none' });
   slider(s, 'surface.reflect', 'Reflection', 0, 2, 0.01, { when: surfaceOn });
   P = more(P, 'scene', 'blur, shade, shadow edge');
@@ -4078,7 +4460,7 @@ function buildInspector() {
   /* ---- Light ---- */
   P = panes.light; s = sec(P, null); cap(s, 'Look');
   const lt = el('div', 'tiles named'); s.appendChild(lt);
-  const looks = Object.entries(LIGHTS).map(([k, L]) => [k, tile(lt, L.label, lookBall(L), () => { Object.assign(state.light, { preset: k, keyAz: L.key.az, keyEl: L.key.el, keyInt: L.key.int, keyColor: L.key.color }); applyState(); syncControls(); commit(); }, true)]);
+  const looks = Object.entries(LIGHTS).filter(([, L]) => !L.hidden).map(([k, L]) => [k, tile(lt, L.label, lookBall(L), () => { Object.assign(state.light, { preset: k, keyAz: L.key.az, keyEl: L.key.el, keyInt: L.key.int, keyColor: L.key.color }); applyState(); syncControls(); commit(); }, true)]);
   ctrls.push({ el: lt, sync() { looks.forEach(([k, t]) => t.setAttribute('aria-pressed', String(k === state.light.preset))); } });
   s = sec(P, null); cap(s, 'Main light'); pad(s, 'light.keyAz', 'light.keyEl', [-180, 180], [2, 89], 'Where the main light comes from', 'from the front');
   slider(s, 'light.keyInt', 'Brightness', 0, 5, 0.01);
@@ -4644,6 +5026,7 @@ function evalTrack(tr, t, ease) {
   return L.v;
 }
 function applyTimeline(t) {
+  moveClock = t;
   const hadShots = applyShots(t); HINGE.tl = inst && inst.fold ? hingeAt(t) : 0;
   const tracks = state.tl.tracks, ps = Object.keys(tracks); if (!ps.length) { if (hadShots) applyState(); return; }
   const ease = EASE[state.tl.ease] || EASE.inout;
@@ -5053,7 +5436,10 @@ $('#fileMedia').addEventListener('change', (e) => { loadFile(e.target.files[0], 
 $('#fileBg').addEventListener('change', (e) => { loadFile(e.target.files[0], 'bg'); e.target.value = ''; });
 stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('dropping'); });
 stage.addEventListener('dragleave', (e) => { if (!stage.contains(e.relatedTarget)) stage.classList.remove('dropping'); });
-stage.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('dropping'); const f = e.dataTransfer.files[0]; loadFile(f, 'screen'); });
+stage.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('dropping'); const f = e.dataTransfer.files[0], r = canvas.getBoundingClientRect(); let on = 'screen';
+  // a file dropped on the second device goes on its screen
+  if (pairInst) { afRay.setFromCamera(afN.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); const h = afRay.intersectObject(deviceRoot, true)[0]; for (let o = h && h.object; o; o = o.parent) if (o === pairRig) on = 'screen2'; }
+  loadFile(f, on); });
 window.addEventListener('paste', (e) => {
   if (e.target.matches && e.target.matches('input, textarea')) return;
   const it = [...(e.clipboardData ? e.clipboardData.items : [])].find((i) => i.kind === 'file');
@@ -5174,7 +5560,10 @@ async function encodeFrames(kind, cfg, frames, draw, clear) {
 }
 // a video on the device's screen is stepped to the frame's own time, so it stays in step with the camera
 async function seekMedia(t) {
-  const m = curMedia('screen'); if (!m || m.kind !== 'video') return; const v = m.el, q = v.duration ? t % v.duration : t; if (Math.abs(v.currentTime - q) < 1e-3) return;
+  for (const m of clips()) await seekClip(m, t);
+}
+async function seekClip(m, t) {
+  const v = m.el, q = v.duration ? t % v.duration : t; if (Math.abs(v.currentTime - q) < 1e-3) return;
   await new Promise((r) => { const k = setTimeout(r, 900); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); v.currentTime = q; }); m.tex.needsUpdate = true;
 }
 async function exportVideo() {
@@ -5189,9 +5578,9 @@ async function exportVideo() {
   // without the frame encoder (older browsers) the canvas is recorded as it plays, one drawing a frame to keep up
   const mime = cfg || !window.MediaRecorder || !canvas.captureStream ? null : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
   if (!cfg && !mime) { toast('This browser cannot make video files. Try Chrome, Edge or Firefox.', 4200); return; }
-  if (!hasKeys() && !state.shots.length) toast('Nothing is animated yet, so the video holds one pose. Pick something from Motion.', 4200);
+  if (!hasKeys() && !state.shots.length && state.bg.mode !== 'motion' && !(state.surface.type === 'desk' && state.surface.time === 'night')) toast('Nothing is animated yet, so the video holds one pose. Pick something from Motion.', 4200);
   exporting = true; cancelExport = false; setPlaying(false); busy(true, `Making ${w} × ${h} at ${fps} fps`, 0);
-  const saved = JSON.stringify(state), savedT = playT, vid = curMedia('screen'), clip = vid && vid.kind === 'video' ? vid.el : null;
+  const saved = JSON.stringify(state), savedT = playT, playingClips = clips().map((m) => m.el);
   const paintFrame = (i) => {
     seed = (i * 0.618) % 1 * 100;
     for (let j = 0; j < drawings; j++) {
@@ -5204,13 +5593,13 @@ async function exportVideo() {
     if (clear) cutOut();
     setRenderSize(w, h);
     if (cfg) {
-      if (clip) clip.pause();
+      playingClips.forEach((v) => v.pause());
       const file = await encodeFrames(kind, cfg, frames, async (i) => { await seekMedia(i / fps); paintFrame(i); }, clear);
       if (file) { download(file, `${fileBase()}-${w}x${h}-${fps}fps.${kind}`); toast(`Exported ${w} × ${h} ${kind === 'mp4' ? 'MP4' : 'WebM'}.`); } else toast('Export cancelled.');
     } else {
       const stream = canvas.captureStream(0), track0 = stream.getVideoTracks()[0], rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: videoBitrate(w, h) });
       const chunks = []; rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); }; const done = new Promise((r) => { rec.onstop = r; });
-      if (clip) { clip.currentTime = 0; clip.play().catch(() => {}); }
+      playingClips.forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
       rec.start(); const t0 = performance.now(); let slow = false;
       for (let i = 0; i < frames && !cancelExport; i++) {
         paintFrame(i); if (track0.requestFrame) track0.requestFrame(); busy(true, null, (i + 1) / frames);
@@ -5220,7 +5609,7 @@ async function exportVideo() {
       if (!cancelExport) { download(new Blob(chunks, { type: 'video/webm' }), `${fileBase()}-${w}x${h}-${fps}fps.webm`); toast(slow ? 'Exported. Drawing ran slower than real time, so playback may stutter. Try a smaller size, 30 fps or less motion blur.' : `Exported ${w} × ${h} WebM.`, slow ? 6000 : 2600); } else toast('Export cancelled.');
     }
   } catch (e) { toast('Video export failed. Try a smaller size or 30 fps.'); }
-  finally { if (clip) clip.play().catch(() => {}); state = JSON.parse(saved); playT = savedT; busy(false); restoreRenderSize(); applyState(); syncControls(); updateHead(); }
+  finally { playingClips.forEach((v) => v.play().catch(() => {})); state = JSON.parse(saved); playT = savedT; busy(false); restoreRenderSize(); applyState(); syncControls(); updateHead(); }
 }
 $('#busyCancel').addEventListener('click', () => { cancelExport = true; });
 
@@ -5259,21 +5648,21 @@ function mediaPayload(k) {
 function autosave() {
   if (preview) { scheduleAutosave(); return; }   // never save a hover preview
   const base = { app: 'diora', version: 2, name: $('#projName').value, state };
-  const withMedia = Object.assign({}, base, { media: { screen: mediaPayload('screen'), bg: mediaPayload('bg'), photo: mediaPayload('photo') } });
+  const withMedia = Object.assign({}, base, { media: { screen: mediaPayload('screen'), screen2: mediaPayload('screen2'), bg: mediaPayload('bg'), photo: mediaPayload('photo') } });
   if (store.set(AUTOSAVE, JSON.stringify(withMedia))) return;
   store.set(AUTOSAVE, JSON.stringify(Object.assign({}, base, { media: {} })));
   if (!autosaveWarned) { autosaveWarned = true; toast('Your media is too large to keep in the browser. Use Save project to keep it.', 4500); }
 }
 async function loadProject(obj, fromAutosave) {
   if (!obj || !['diora', 'vitrine', 'plinth'].includes(obj.app) || !obj.state) { toast('That file is not a Diora project.'); return false; }
-  const s = deepMerge(clone(DEFAULTS), migrate(obj.state)); s.media = { screen: null, bg: null, photo: null };
+  const s = deepMerge(clone(DEFAULTS), migrate(obj.state)); s.media = { screen: null, screen2: null, bg: null, photo: null };
   // blur is never on when Diora opens; it comes back with the switch under Effects
   if (fromAutosave && s.lens.mode !== 'none') { s.lens.last = s.lens.mode; s.lens.mode = 'none'; }
   const lost = [];
-  for (const k of ['screen', 'bg', 'photo']) {
+  for (const k of ['screen', 'screen2', 'bg', 'photo']) {
     const mp = obj.media && obj.media[k];
     if (mp && mp.data) {
-      try { const m = await makeImageMedia(mp.data, mp.name || 'image', k !== 'bg', /svg/.test(mp.data.slice(0, 40))); m.dataURL = mp.data; s.media[k] = m.id; } catch (e) { lost.push({ bg: 'background', photo: 'hand photo' }[k] || 'screen'); }
+      try { const m = await makeImageMedia(mp.data, mp.name || 'image', k !== 'bg', /svg/.test(mp.data.slice(0, 40))); m.dataURL = mp.data; s.media[k] = m.id; } catch (e) { lost.push({ bg: 'background', photo: 'hand photo', screen2: 'second screen' }[k] || 'screen'); }
     }
   }
   state = s; if (obj.name) $('#projName').value = obj.name;
@@ -5294,7 +5683,7 @@ async function saveProject() {
   endPreview();
   const out = { app: 'diora', version: 2, name: $('#projName').value, state: clone(state), media: {} };
   let skipped = false;
-  for (const k of ['screen', 'bg', 'photo']) {
+  for (const k of ['screen', 'screen2', 'bg', 'photo']) {
     const m = curMedia(k); if (!m) continue;
     if (m.kind === 'image') { if (!m.dataURL && m.file) m.dataURL = await fileToDataURL(m.file); out.media[k] = { name: m.name, data: m.dataURL || null }; }
     else { skipped = true; out.state.media[k] = null; }
@@ -5320,6 +5709,7 @@ function migrate(st) {
     if (st.out.size && /^\d+$/.test(st.out.size)) { st.out.size = '1920x1080'; st.out.aspect = '1920:1080'; st.out.orient = 'landscape'; }
   }
   if (!Array.isArray(st.shots)) st.shots = [];
+  if (st.surface && !st.surface.time) st.surface.time = 'day';
   if (!st.surface) st.surface = { type: 'none', reflect: 1 };
   if (st.fx && !st.fx.list) {
     const list = [{ type: 'colour', on: true }];
@@ -5333,7 +5723,12 @@ function newProject() {
   layout(); applyState(); syncControls(); commit(); toast('New scene. Undo brings the previous one back.');
 }
 
+const deskSet = (t, o = {}) => { const L = LIGHTS[deskLook(t)]; return { surface: { type: 'desk', time: t }, light: Object.assign({ preset: deskLook(t), keyAz: L.key.az, keyEl: L.key.el, keyInt: L.key.int, keyColor: L.key.color, shadow: 0.6, soft: 12, floor: true }, o) }; };
 const TEMPLATES = {
+  rainDesk: { label: 'Rainy night desk', motion: 'orbit', s: Object.assign(deskSet('night', { screen: 1.6 }), { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -12, lid: 108 }, camera: { pitch: 9, zoom: 0.76, panY: 0.06, yaw: 4 }, lens: { mode: 'depth', auto: true, blur: 7, range: 1.25, falloff: 3.2 } }) },
+  sunDesk: { label: 'Golden hour display', motion: 'pan', s: Object.assign(deskSet('gold'), { device: { type: 'display', finish: 'silverMac', rotY: -8, browser: true, menuBar: true, dock: true }, camera: { pitch: 6, zoom: 0.84, panY: 0.04 } }) },
+  duet: { label: 'Laptop and phone', motion: 'float', s: { device: { type: 'laptop', finish: 'silverMac', rotY: -16, lid: 108, browser: true, menuBar: true, dock: true }, pair: { on: true, type: 'iphone18pro', finish: 'glacier', x: 1.18, z: 1.35, rotY: 8 }, camera: { pitch: 10, zoom: 0.98 }, surface: { type: 'marble' }, light: { preset: 'studio', keyAz: 40, keyEl: 44, keyInt: 1.6, keyColor: '#fff1e2', shadow: 0.5, soft: 16 }, bg: { mode: 'preset', preset: 'dawn' } } },
+  silk: { label: 'Phone on moving silk', motion: 'float', s: { device: { type: 'iphone18pro', finish: 'custom', color: '#5b6cff', rotY: -24, rotX: 4 }, camera: { pitch: 6, zoom: 1.0 }, light: { preset: 'soft', keyAz: 30, keyEl: 50, keyInt: 1.25, keyColor: '#ffffff' }, bg: { mode: 'motion', move: { kind: 'silk', dark: true, color: '#5b6cff', speed: 0.8, amount: 0.8 } } } },
   opening: { label: 'Opening with light', motion: 'open', s: { device: { type: 'laptop', finish: 'spaceBlackMac', rotY: -24, lid: 110, sample: 'wall' }, camera: { pitch: 19, zoom: 1.02 }, light: { preset: 'dramatic', keyAz: -52, keyEl: 44, keyInt: 0.95, keyColor: '#dfe7ff', env: 0.7, shadow: 0.6, soft: 18, screen: 4 }, surface: { type: 'stone' }, bg: { mode: 'solid', c1: '#0e0f11' } } },
   duoOpen: { label: 'iPhone Duo opening', motion: 'open', s: { device: { type: 'duo', finish: 'starWhite', rotY: -10, fold: 180, glare: 0.35 }, camera: { pitch: 7, zoom: 1.04, fov: 26 }, surface: { type: 'marble' }, light: { preset: 'soft', keyAz: 34, keyEl: 46, keyInt: 1.15, shadow: 0.42, soft: 14 }, bg: { mode: 'preset', preset: 'haze' } } },
   marble: { label: 'Phone on marble', motion: 'orbit', s: { device: { type: 'phone', finish: 'silverPro', rotX: -89, rotY: 0, rotZ: 26 }, camera: { pitch: 29, zoom: 1.35, fov: 26, panY: 0.02 }, light: { preset: 'soft', keyAz: 40, keyEl: 46, keyInt: 1.25, keyColor: '#fff4ea', shadow: 0.5, soft: 14 }, surface: { type: 'marble' }, bg: { mode: 'preset', preset: 'dawn' }, lens: { mode: 'depth', auto: true, blur: 9, range: 0.42, falloff: 2.2 } } },
@@ -5356,7 +5751,7 @@ const TEMPLATES = {
 let tplShadow = (store.get('diora.tplShadow') ?? store.get('vitrine.tplShadow')) === '1';
 function templateState(t, st) {
   const keep = { media: clone(st.media), out: clone(st.out) };
-  const s = deepMerge(deepMerge(clone(DEFAULTS), t.s), keep);
+  const s = deepMerge(deepMerge(clone(DEFAULTS), t.s), keep); if (!s.pair.on) s.media.screen2 = null;
   s.light.floor = tplShadow || s.surface.type !== 'none';
   if (t.s.fx && t.s.fx.list) s.fx.list = clone(t.s.fx.list);
   s.shots = []; s.tl.tracks = {};
@@ -5609,7 +6004,7 @@ function tick(now) {
     if (state.fx.grain > 0) seed = (seed + 0.618) % 100;
     if (now - lastSync > 150) { syncControls(); lastSync = now; }
   }
-  const m = curMedia('screen'); if (m && m.kind === 'video' && !m.el.paused) dirty = true;
+  if (clips().some((m) => !m.el.paused)) dirty = true;
   if (inst.fold && Math.abs(hingeMoving() - HINGE.last) > 0.002) { foldLook(); dirty = true; }
   if (preview || playing) markInteract();
   if (dirty) { watchPace(gap); dirty = false; drew = true; renderFrame(); drawGizmo(); drawGrip(); SM.n = 0; SM.at = now; }
